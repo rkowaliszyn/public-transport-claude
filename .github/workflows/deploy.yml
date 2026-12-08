@@ -1,12 +1,12 @@
-# Codziennie odświeża rozkłady (MPK + pociągi), commituje zmiany i wdraża aplikację na GitHub Pages.
-# Wymaga: Settings -> Pages -> Source: "GitHub Actions". Plik leży w korzeniu publicznego repo.
+# Refreshes schedules daily, commits changes, and deploys the app to GitHub Pages.
+# Requires Settings -> Pages -> Source: "GitHub Actions".
 name: update-and-deploy
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 3 * * *'   # codziennie ~04:17 czasu polskiego
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -26,21 +26,26 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Odśwież rozkłady
+      - name: Refresh schedules
         if: github.event_name != 'push'
         run: node tools/update.js
-      - name: Commit zmian w rozkładzie
+      - name: Commit schedule changes
         if: github.event_name != 'push'
         run: |
           if [ -n "$(git status --porcelain app/data)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app/data
-            git commit -m "Aktualizacja rozkładów"
-            git push
+            git commit -m "Update schedules"
+            if ! git push; then
+              git pull --rebase
+              git push
+            fi
           fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
