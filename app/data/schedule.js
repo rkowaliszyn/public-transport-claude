@@ -12,7 +12,7 @@ window.SCHEDULE = {
       "validTo": "2026-12-20",
       "periods": [
         {
-          "from": "2026-12-07",
+          "from": "2026-12-14",
           "to": "2026-12-18",
           "deps": {
             "weekday": [
@@ -424,7 +424,7 @@ window.SCHEDULE = {
       "periods": [
         {
           "from": "2026-12-14",
-          "to": "2027-01-08",
+          "to": "2027-01-11",
           "skip": [
             "2026-12-24",
             "2026-12-25",
@@ -532,7 +532,7 @@ window.SCHEDULE = {
           }
         },
         {
-          "from": "2026-12-08",
+          "from": "2026-12-11",
           "to": "2026-12-11",
           "deps": {
             "weekday": [
@@ -579,7 +579,7 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-08"
+      "validTo": "2027-01-11"
     },
     "mpk-jp2": {
       "name": "MPK Jana Pawła II (→ pl. Grunwaldzki)",
@@ -591,7 +591,7 @@ window.SCHEDULE = {
       "validTo": "2026-12-20",
       "periods": [
         {
-          "from": "2026-12-07",
+          "from": "2026-12-14",
           "to": "2026-12-18",
           "deps": {
             "weekday": [
@@ -845,7 +845,7 @@ window.SCHEDULE = {
       "periods": [
         {
           "from": "2026-12-14",
-          "to": "2027-01-08",
+          "to": "2027-01-11",
           "skip": [
             "2026-12-24",
             "2026-12-25",
@@ -955,7 +955,7 @@ window.SCHEDULE = {
           }
         },
         {
-          "from": "2026-12-08",
+          "from": "2026-12-11",
           "to": "2026-12-11",
           "deps": {
             "weekday": [
@@ -1003,7 +1003,7 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-08"
+      "validTo": "2027-01-11"
     }
   }
 };
