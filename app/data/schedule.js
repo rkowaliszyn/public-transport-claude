@@ -424,7 +424,7 @@ window.SCHEDULE = {
       "periods": [
         {
           "from": "2026-12-14",
-          "to": "2027-01-12",
+          "to": "2027-01-14",
           "skip": [
             "2026-12-24",
             "2026-12-25",
@@ -532,7 +532,7 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-12"
+      "validTo": "2027-01-14"
     },
     "mpk-jp2": {
       "name": "MPK Jana Pawła II (→ pl. Grunwaldzki)",
@@ -798,7 +798,7 @@ window.SCHEDULE = {
       "periods": [
         {
           "from": "2026-12-14",
-          "to": "2027-01-12",
+          "to": "2027-01-14",
           "skip": [
             "2026-12-24",
             "2026-12-25",
@@ -908,7 +908,7 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-12"
+      "validTo": "2027-01-14"
     }
   }
 };
