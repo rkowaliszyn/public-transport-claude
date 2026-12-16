@@ -423,8 +423,8 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-14",
-          "to": "2027-01-14",
+          "from": "2026-12-15",
+          "to": "2027-01-15",
           "skip": [
             "2026-12-24",
             "2026-12-25",
@@ -532,7 +532,7 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-14"
+      "validTo": "2027-01-15"
     },
     "mpk-jp2": {
       "name": "MPK Jana Pawła II (→ pl. Grunwaldzki)",
@@ -797,8 +797,8 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-14",
-          "to": "2027-01-14",
+          "from": "2026-12-15",
+          "to": "2027-01-15",
           "skip": [
             "2026-12-24",
             "2026-12-25",
@@ -908,7 +908,7 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-14"
+      "validTo": "2027-01-15"
     }
   }
 };
