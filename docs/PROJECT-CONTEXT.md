@@ -28,3 +28,9 @@ Last updated: 2026-12-16 (evening). Read this first, then `docs/HANDOFF-original
 ## Accounts
 - Owner's personal GitHub: `rkowaliszyn` (admin on this repo). Work account `krawczyszynr_CSL` has read-only access: do not use it.
 
+
+## Data format additions (2026-12-16)
+- Train departures carry a 4th element: GTFS agency id (`KD` = Koleje Dolnośląskie, `PR` = PolRegio/REGIO). The app shows a yellow KD / red REGIO badge; missing value = no badge.
+- Every place has `updatedAt` (generation date, `YYYY-MM-DD`), written by `gen-mpk.js` / `gen-trains.js`. The Status tab uses it with `validTo`. Consequence: the daily refresh now commits `app/data` every day, even if schedules did not change.
+- Status tab rules: yellow when `validTo` is <= 3 days away or data is > 3 days old; red when expired or data is > 7 days old. The app cannot know if a newer feed was published upstream.
+- Connection popup alarm time = leave time - `settings['wake']` minutes (default 0; wake-up routine config is a TODO).

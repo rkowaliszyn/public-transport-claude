@@ -101,3 +101,25 @@ nav.tabs a.on{color:var(--accent);font-weight:600}
 .sheet-bg.open{display:flex}
 input[type=file]{display:none}
 .chip.fav{border-color:var(--warn);color:var(--warn)}
+
+/* train operator badges: KD yellow, REGIO red */
+.op{display:inline-block;padding:2px 8px;border-radius:8px;font-weight:800;font-size:12px;letter-spacing:.04em;margin-right:4px;vertical-align:middle}
+.op.kd{background:#ffd23f;color:#1a1400}
+.op.regio{background:#d62839;color:#fff}
+.tap{cursor:pointer}
+/* connection popup + status tab */
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kv span{color:var(--muted)}
+.kv b{text-align:right}.kv small{color:var(--muted);font-weight:500}
+.sheet h3{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:10px}
+.alarm{background:var(--surface2);border-radius:14px;padding:12px 16px;margin-top:14px;text-align:center}
+.alarm .label{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.alarm .at{font-size:44px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.1}
+.alarm small{color:var(--muted)}
+.verdict{display:flex;align-items:center;gap:12px;border-radius:16px;padding:16px;border:1px solid var(--line);background:var(--surface);font-size:17px}
+.verdict span{font-size:28px}
+.verdict.ok{border-color:var(--accent)}.verdict.warn{border-color:var(--warn)}.verdict.bad{border-color:#e5484d}
+.status .lvl{padding:12px 0 6px;font-size:17px}
+.status.ok .lvl{color:var(--accent)}.status.warn .lvl{color:var(--warn)}.status.bad .lvl{color:#e5484d}
+.status .msg{padding:10px 0;font-size:14px;color:var(--warn)}
+.status.bad .msg{color:#e5484d}

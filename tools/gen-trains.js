@@ -37,7 +37,8 @@ for (const [id, xs] of Object.entries(byTrip)) {
   const fromSz = +a.stop_sequence < +b.stop_sequence, from = fromSz ? a : b;
   const place = fromSz ? 'pkp-szczepin' : 'pkp-psie-pole';
   const pm = /^(\d+) t\./.exec(stopById[from.stop_id].stop_name || '');
-  const row = [from.departure_time.slice(0, 5), r.route_short_name, (pm ? 'peron ' + pm[1] + ' → ' : '→ ') + t.trip_headsign];
+  // 4th element = GTFS agency id (KD or PR); the app turns it into the KD / REGIO badge.
+  const row = [from.departure_time.slice(0, 5), r.route_short_name, (pm ? 'peron ' + pm[1] + ' → ' : '→ ') + t.trip_headsign, r.agency_id];
   for (const d of dates[t.service_id] || []) (dep[place][iso(d)] = dep[place][iso(d)] || []).push(row);
 }
 
@@ -65,8 +66,9 @@ for (const place of Object.keys(dep)) {
   const ps = periodsFor(place);
   S.places[place].periods = ps; delete S.places[place].deps;
   S.places[place].validTo = iso(feedEnd);
+  S.places[place].updatedAt = new Date().toISOString().slice(0, 10);   // generation date, shown on the Status tab
   console.log(place, ps.map(p => `${p.from}..${p.to}${p.skip ? ' skip ' + p.skip.join(',') : ''}: ${p.deps.weekday.length}`));
 }
 S.meta.note = 'Autobusy MPK Psie Pole: tablica 08:01-10:57, dni robocze (zalozenie). Pociagi KD i PolRegio: GTFS mkuran.pl, dni robocze. Reszta: brak danych.';
-let js = JSON.stringify(S, null, 2).replace(/\[\s*("[^"\[\]]*"),\s*("[^"\[\]]*"),\s*("[^"\[\]]*")\s*\]/g, '[$1, $2, $3]');
+let js = JSON.stringify(S, null, 2).replace(/\[\s*("[^"\[\]]*"),\s*("[^"\[\]]*"),\s*("[^"\[\]]*")(?:,\s*("[^"\[\]]*"))?\s*\]/g, (m, a, b, c, d) => '[' + [a, b, c, d].filter(Boolean).join(', ') + ']');
 fs.writeFileSync(file, '// Rozkład jazdy (format opisany w README). Pociągi generuje tools/gen-trains.js.\nwindow.SCHEDULE = ' + js + ';\n');

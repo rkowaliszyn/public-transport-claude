@@ -51,11 +51,11 @@ function depsFor(pl, day, date) {
   return pl.periods ? null : pl.deps && pl.deps[day];
 }
 // Ile dni zostało do końca ważności (0 = ostatni dzień); null gdy brak daty.
-function daysLeft(validTo, date) {
-  if (!validTo) return null;
-  var a = validTo.split('-'), b = date.split('-');
+function dayDiff(x, y) {   // whole days from date y to date x (both 'YYYY-MM-DD')
+  var a = x.split('-'), b = y.split('-');
   return Math.round((Date.UTC(+a[0], a[1] - 1, +a[2]) - Date.UTC(+b[0], b[1] - 1, +b[2])) / 86400000);
 }
+function daysLeft(validTo, date) { return validTo ? dayDiff(validTo, date) : null; }
 var WARN_DAYS = 3;
 function expiryNote(name, validTo, date) {
   var n = daysLeft(validTo, date);
@@ -77,6 +77,15 @@ function stepper(key, val) {
   return '<div class="stepper"><button data-s="' + key + '" data-d="-1">−</button><output>' + val + ' min</output><button data-s="' + key + '" data-d="1">+</button></div>';
 }
 function chips(lines, kind, favs) { return lines.map(function (l) { var f = favs && favs.indexOf(l) >= 0; return '<span class="chip ' + kind + (f ? ' fav' : '') + '">' + (f ? '★ ' : '') + esc(l) + '</span>'; }).join(''); }
+
+// Train operator badge. Source: 4th element of a departure ("KD" or "PR"), written by tools/gen-trains.js.
+var OPS = { KD: { cls: 'kd', t: 'KD', full: 'Koleje Dolnośląskie' }, PR: { cls: 'regio', t: 'REGIO', full: 'PolRegio (REGIO)' } };
+function opBadge(op) { var o = OPS[op]; return o ? '<span class="op ' + o.cls + '">' + o.t + '</span>' : ''; }
+function rowKey(x) { return x.id + '|' + x.t + '|' + x.lines.join(','); }
+function hmw(m) { return hm(((m % 1440) + 1440) % 1440); }   // wrap past midnight
+// Wake-up routine length in minutes. Configurable later (settings key 'wake'); 0 until then.
+function wakeMin() { var v = settings['wake']; return typeof v === 'number' ? v : 0; }
+var detailKey = null;
 
 // ---------- widoki ----------
 function viewDir() {
@@ -110,7 +119,7 @@ function computeRows(dir, mode) {
     if (!deps || !deps.length) { notes.push((pl ? pl.name : id) + ': brak rozkładu na ' + (DAYPL[day] || day) + '.'); return; }
     deps.forEach(function (d) {
       var go = toMin(d[0]) - acc - buf;
-      if (go >= now) rows.push({ id: id, kind: p.kind, name: pl.name, t: d[0], lines: String(d[1]).split(','), favs: pl.favorites || [], via: d[2] || pl.name, acc: acc, buf: buf, go: go, left: go - now });
+      if (go >= now) rows.push({ id: id, kind: p.kind, name: pl.name, t: d[0], op: d[3] || null, lines: String(d[1]).split(','), favs: pl.favorites || [], via: d[2] || pl.name, acc: acc, buf: buf, go: go, left: go - now });
     });
   });
   rows.sort(function (a, b) { return a.go - b.go; });
@@ -130,27 +139,98 @@ function viewPlan(dir, mode) {
   if (!r) {
     return h + '<div class="empty">Brak kolejnych odjazdów w rozkładzie.<br><small>Wczytaj aktualny rozkład w zakładce Rozkłady.</small></div>';
   }
-  h += '<div class="hero' + (r.left <= 3 ? ' urgent' : '') + '"><div class="label">Wyjdź za</div>' +
+  h += '<div class="hero tap' + (r.left <= 3 ? ' urgent' : '') + '" data-k="' + esc(rowKey(r)) + '"><div class="label">Wyjdź za</div>' +
     (r.left === 0 ? '<div class="count" style="font-size:56px">teraz!</div>' : '<div class="count">' + r.left + '<span>min</span></div>') +
     '<div class="at">o <b>' + hm(r.go) + '</b></div>' +
     '<div class="route"><div class="step-pill">' + ICON[how] + ' ' + accLabel + '<b>' + r.acc + ' min</b></div><span class="arrow">→</span>' +
-    '<div class="step-pill">' + ICON[r.kind] + ' ' + esc(r.via) + '<b>' + chips(r.lines, r.kind, r.favs) + ' ' + r.t + '</b></div></div>' +
+    '<div class="step-pill">' + ICON[r.kind] + ' ' + esc(r.via) + '<b>' + chips(r.lines, r.kind, r.favs) + opBadge(r.op) + ' ' + r.t + '</b></div></div>' +
     '<div class="note">Na miejscu o ' + hm(r.go + r.acc) + ' · zapas ' + r.buf + ' min · odjazd ' + r.t + '</div></div>' +
     '<a class="adjust" id="adj"><span>' + ICON[how] + ' ' + accLabel + ' <b>' + r.acc + ' min</b> · zapas <b>+' + r.buf + ' min</b></span><span style="color:var(--accent)">Zmień dla tego razu</span></a>';
   if (rows.length > 1) {
     h += '<h2>Kolejne odjazdy</h2><div class="list-head"><span>Wyjdź za</span><span>Linia · skąd</span><span>Odjazd</span></div>' +
       rows.slice(1, 25).map(function (x) {
-        return '<div class="row-item"><div class="in">' + x.left + '<small>min</small></div><div class="meta"><b>' + chips(x.lines, x.kind, x.favs) + '</b> ' + esc(x.via) +
+        return '<div class="row-item tap" data-k="' + esc(rowKey(x)) + '"><div class="in">' + x.left + '<small>min</small></div><div class="meta"><b>' + chips(x.lines, x.kind, x.favs) + opBadge(x.op) + '</b> ' + esc(x.via) +
           '<br>' + ICON[how] + ' wyjście ' + hm(x.go) + '</div><div class="t"><b>' + x.t + '</b>odjazd</div></div>';
       }).join('');
   }
+  h += '<p class="note">Dotknij połączenia, aby zobaczyć szczegóły i godzinę budzika.</p>';
   var sch = getSchedule();
   h += '<p class="note">' + (sch.custom ? 'Rozkład wczytany ręcznie.' : 'Rozkład wbudowany.') + ' Działa offline.</p>';
   h += '<div class="sheet-bg' + (sheetOpen ? ' open' : '') + '" id="sheet"><div class="sheet"><h3>Dla tego wyjścia</h3><p class="note" style="margin:0 0 8px">Nie zmienia ustawień domyślnych.</p>' +
     '<div class="field"><div class="name">' + ICON[how] + ' ' + accLabel + '<small>' + esc(r.name) + '</small></div>' + stepper('ov.acc.' + r.id, r.acc) + '</div>' +
     '<div class="field"><div class="name">Zapas<small>domyślnie ' + bufTime(dir, how) + ' min</small></div>' + stepper('ov.buf', r.buf) + '</div>' +
     '<a class="btn" id="done">Gotowe</a></div></div>';
-  return h;
+  var sel = null; rows.forEach(function (x) { if (rowKey(x) === detailKey) sel = x; });
+  if (!sel) detailKey = null;
+  return h + detailSheet(sel);
+}
+
+// Compact connection popup + the time to set the alarm for.
+function detailSheet(x) {
+  var h = '<div class="sheet-bg' + (x ? ' open' : '') + '" id="dsheet">';
+  if (x) {
+    var wake = wakeMin(), alarm = x.go - wake, nm = nowMin(), op = OPS[x.op];
+    h += '<div class="sheet"><h3>' + chips(x.lines, x.kind, x.favs) + opBadge(x.op) + ' ' + esc(x.via) + '</h3>' +
+      '<div class="kv"><span>Odjazd</span><b>' + x.t + '</b></div>' +
+      '<div class="kv"><span>Wyjdź o</span><b>' + hm(x.go) + ' <small>(za ' + x.left + ' min)</small></b></div>' +
+      '<div class="kv"><span>' + (how === 'bike' ? 'Dojazd' : 'Dojście') + ' + zapas</span><b>' + x.acc + ' + ' + x.buf + ' min</b></div>' +
+      '<div class="kv"><span>Na miejscu o</span><b>' + hm(x.go + x.acc) + '</b></div>' +
+      '<div class="kv"><span>Skąd</span><b>' + esc(x.name) + '</b></div>' +
+      (x.kind === 'train' ? '<div class="kv"><span>Przewoźnik</span><b>' + (op ? esc(op.full) : 'brak danych') + '</b></div>' : '') +
+      '<div class="alarm"><div class="label">⏰ Ustaw budzik na</div><div class="at">' + hmw(alarm) + '</div>' +
+      '<small>wyjście ' + hm(x.go) + ' − rutyna budzenia ' + wake + ' min' + (alarm < nm ? ' · ten czas już minął' : '') + '</small></div>' +
+      '<a class="btn" id="dclose">Zamknij</a></div>';
+  }
+  return h + '</div>';
+}
+
+// ---------- status: can I trust the schedule? ----------
+var STALE_WARN = 3, STALE_BAD = 7;   // days since the data was generated
+var RANK = { ok: 0, warn: 1, bad: 2 };
+function sourceStatus(s, kind, today) {
+  var r = { level: 'ok', msgs: [], validTo: null, updated: null, from: null, ids: [] };
+  function raise(l, m) { r.msgs.push(m); if (RANK[l] > RANK[r.level]) r.level = l; }
+  Object.keys(s.places || {}).forEach(function (id) {
+    var p = s.places[id]; if (p.kind !== kind) return;
+    r.ids.push(id);
+    if (p.validTo && (!r.validTo || p.validTo < r.validTo)) r.validTo = p.validTo;
+    if (p.updatedAt && (!r.updated || p.updatedAt < r.updated)) r.updated = p.updatedAt;
+    (p.periods || []).forEach(function (q) { if (!r.from || q.from < r.from) r.from = q.from; });
+  });
+  if (!r.ids.length) { raise('bad', 'Brak danych tego źródła w rozkładzie.'); return r; }
+  var left = daysLeft(r.validTo, today);
+  if (left == null) raise('warn', 'Brak daty ważności w danych.');
+  else if (left < 0) raise('bad', 'Rozkład wygasł ' + r.validTo + '.');
+  else if (left <= WARN_DAYS) raise('warn', 'Rozkład kończy się ' + r.validTo + (left === 0 ? ' (dziś)' : ' (za ' + left + ' dni)') + '.');
+  if (left != null && left >= 0 && dayType() === 'weekday') {
+    r.ids.forEach(function (id) { var d = depsFor(s.places[id], 'weekday', today); if (!d || !d.length) raise('warn', s.places[id].name + ': brak odjazdów na dziś (święto lub luka w danych).'); });
+  }
+  if (!r.updated) raise('warn', 'Brak daty ostatniej aktualizacji w danych.');
+  else {
+    var age = dayDiff(today, r.updated);
+    if (age > STALE_BAD) raise('bad', 'Dane nie były odświeżane od ' + age + ' dni. Codzienne odświeżanie nie działa.');
+    else if (age > STALE_WARN) raise('warn', 'Dane nie były odświeżane od ' + age + ' dni.');
+  }
+  return r;
+}
+var LVL = { ok: ['✅', 'Aktualny'], warn: ['⚠️', 'Uwaga'], bad: ['❌', 'Nieaktualny'] };
+function viewStatus() {
+  var sch = getSchedule(), s = sch.s, today = todayStr();
+  var srcs = [['MPK (autobusy, tramwaje)', 'bus'], ['PKP (pociągi KD i REGIO)', 'train']].map(function (x) { return { t: x[0], r: sourceStatus(s, x[1], today) }; });
+  var worst = 'ok'; srcs.forEach(function (x) { if (RANK[x.r.level] > RANK[worst]) worst = x.r.level; });
+  if (sch.custom && worst === 'ok') worst = 'warn';
+  var h = '<header><h1>Status rozkładów</h1></header><div class="verdict ' + worst + '"><span>' + LVL[worst][0] + '</span><b>' +
+    (worst === 'ok' ? 'Rozkłady są aktualne' : worst === 'warn' ? 'Sprawdź uwagi poniżej' : 'Nie ufaj planowi — dane są nieaktualne') + '</b></div>';
+  if (sch.custom) h += '<div class="warn">Używasz ręcznie wczytanego rozkładu. Wbudowany (odświeżany codziennie) jest ignorowany. Wejdź w Rozkłady → „Wróć do wbudowanego”.</div>';
+  srcs.forEach(function (x) {
+    var r = x.r;
+    h += '<h2>' + esc(x.t) + '</h2><div class="card status ' + r.level + '"><div class="lvl">' + LVL[r.level][0] + ' <b>' + LVL[r.level][1] + '</b></div>' +
+      '<div class="kv"><span>Ostatnia aktualizacja</span><b>' + (r.updated || 'brak danych') + '</b></div>' +
+      '<div class="kv"><span>Ważny od</span><b>' + (r.from || '?') + '</b></div>' +
+      '<div class="kv"><span>Ważny do</span><b>' + (r.validTo || 'brak daty') + '</b></div>' +
+      r.msgs.map(function (m) { return '<div class="msg">' + esc(m) + '</div>'; }).join('') + '</div>';
+  });
+  return h + '<p class="note">Dziś: ' + today + '. Aplikacja nie sprawdza, czy opublikowano nowszy rozkład; dane odświeżają się automatycznie raz dziennie (ok. 04:17) i wczytują się, gdy telefon ma internet. „Ostatnia aktualizacja” to data wygenerowania danych, nie data publikacji przez MPK/PKP.</p>';
 }
 
 function viewSettings(dir) {
@@ -235,6 +315,7 @@ function render() {
   else if (r[0] === 'plan') { var d = r[1] === 'home' ? 'home' : 'work', m = MODES[r[2]] ? r[2] : 'bus'; h = viewPlan(d, m); }
   else if (r[0] === 'settings') { tab = 'settings'; h = viewSettings(r[1] === 'home' ? 'home' : 'work'); }
   else if (r[0] === 'data') { tab = 'data'; h = viewData(); }
+  else if (r[0] === 'status') { tab = 'status'; h = viewStatus(); }
   else h = viewDir();
   app.innerHTML = h;
   document.querySelectorAll('nav.tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === tab); });
@@ -260,6 +341,9 @@ function bind(r) {
     };
   });
   if ($('how')) $('how').querySelectorAll('a').forEach(function (a) { a.onclick = function () { how = a.dataset.h; save('how', how); ov = {}; render(); }; });
+  document.querySelectorAll('.tap[data-k]').forEach(function (el) { el.onclick = function () { detailKey = el.dataset.k; render(); }; });
+  if ($('dclose')) $('dclose').onclick = function () { detailKey = null; render(); };
+  if ($('dsheet')) $('dsheet').onclick = function (e) { if (e.target === $('dsheet')) { detailKey = null; render(); } };
   if ($('adj')) $('adj').onclick = function () { sheetOpen = true; render(); };
   if ($('done')) $('done').onclick = function () { sheetOpen = false; render(); };
   if ($('reset')) $('reset').onclick = function () { if (confirm('Przywrócić domyślne czasy?')) { settings = {}; drop('settings'); render(); } };
@@ -271,7 +355,7 @@ function bind(r) {
   };
 }
 
-window.addEventListener('hashchange', function () { sheetOpen = false; ov = {}; dataMsg = ''; render(); });
+window.addEventListener('hashchange', function () { sheetOpen = false; detailKey = null; ov = {}; dataMsg = ''; render(); });
 setInterval(function () { if ((location.hash || '').indexOf('#/plan/') === 0 && !sheetOpen) { var y = window.scrollY; render(); window.scrollTo(0, y); } }, 15000);
 render();
 

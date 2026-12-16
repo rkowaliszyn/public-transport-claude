@@ -104,10 +104,10 @@ for (const place of Object.keys(PLACES)) {
   const ps = periodsFor(place);
   const old = S.places[place]; const keep = { name: old.name, kind: old.kind };
   if (old.favorites) keep.favorites = old.favorites;
-  S.places[place] = Object.assign(keep, { validTo: maxEnd, periods: ps.map(p => (p.skip.length ? p : { from: p.from, to: p.to, deps: p.deps })) });
+  S.places[place] = Object.assign(keep, { validTo: maxEnd, updatedAt: new Date().toISOString().slice(0, 10), periods: ps.map(p => (p.skip.length ? p : { from: p.from, to: p.to, deps: p.deps })) });
   console.log(place, ps.map(p => `${p.from}..${p.to}${p.skip.length ? ' skip ' + p.skip.length : ''}: ${p.deps.weekday.length}`));
 }
 S.meta.note = 'MPK: GTFS Otwartego Wroclawia. Pociagi KD i PolRegio: GTFS mkuran.pl. Tylko dni robocze.';
-let js = JSON.stringify(S, null, 2).replace(/\[\s*("[^"\[\]]*"),\s*("[^"\[\]]*"),\s*("[^"\[\]]*")\s*\]/g, '[$1, $2, $3]');
+let js = JSON.stringify(S, null, 2).replace(/\[\s*("[^"\[\]]*"),\s*("[^"\[\]]*"),\s*("[^"\[\]]*")(?:,\s*("[^"\[\]]*"))?\s*\]/g, (m, a, b, c, d) => '[' + [a, b, c, d].filter(Boolean).join(', ') + ']');
 if (process.env.DRY) { fs.writeFileSync(process.env.DRY, JSON.stringify(S)); process.exit(0); }
 fs.writeFileSync(file, '// Rozkład jazdy (format opisany w README). Pociągi: tools/gen-trains.js, MPK: tools/gen-mpk.js.\nwindow.SCHEDULE = ' + js + ';\n');
