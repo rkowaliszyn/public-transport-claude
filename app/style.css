@@ -136,3 +136,6 @@ input[type=file]{display:none}
 .alarm small.alt{display:block;margin-top:6px}
 nav.tabs a{font-size:11px}
 .stepper output{white-space:nowrap}
+
+.nowline{margin:6px 0;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent);font-size:13px;font-weight:700;text-align:center}
+.empty .btn{margin-top:14px}

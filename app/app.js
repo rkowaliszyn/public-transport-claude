@@ -161,39 +161,81 @@ function viewMode(dir) {
 }
 
 var sheetOpen = false;
-function computeRows(dir, mode) {
-  var sch = getSchedule().s, day = dayType(), now = nowMin(), rows = [], notes = [];
+var pendingScroll = false;   // scroll the full timetable to the "teraz" line once after navigating
+var SCOPES = { now: 1, all: 1, tomorrow: 1 };
+var WDAY = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+// Which date/day a scope shows. 'tomorrow' = next working day (Fri/Sat/Sun -> Monday); data is weekday-only.
+function scopeDate(scope) {
+  var t = todayStr();
+  if (scope !== 'tomorrow') return { date: t, day: dayType(), label: null };
+  var d = new Date(t + 'T12:00:00');
+  do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6);
+  var date = localDate(d), tom = dayDiff(date, t) === 1;
+  return { date: date, day: 'weekday', label: (tom ? 'jutro' : WDAY[d.getDay()]) + ' ' + date, short: tom ? 'Jutro' : WDAY[d.getDay()].charAt(0).toUpperCase() + WDAY[d.getDay()].slice(1) };
+}
+
+function computeRows(dir, mode, scope) {
+  scope = scope || 'now';
+  var sch = getSchedule().s, tg = scopeDate(scope), day = tg.day, date = tg.date, now = nowMin(), rows = [], notes = [];
   Object.keys(PLACES).forEach(function (id) {
     var p = PLACES[id];
     if (p.dir !== dir || (mode !== 'both' && p.kind !== mode)) return;
     var acc = ov['acc.' + id] != null ? ov['acc.' + id] : placeTime(id, how);
     if (acc == null) { notes.push(ICON.bike + ' ' + (sch.places[id] ? sch.places[id].name : id) + ': rower niedostępny, tylko pieszo.'); return; }
     var buf = ov.buf != null ? ov.buf : bufTime(dir, how);
-    var pl = sch.places && sch.places[id], date = todayStr(), deps = pl && depsFor(pl, day, date);
+    var pl = sch.places && sch.places[id], deps = pl && depsFor(pl, day, date);
     if (pl && pl.validTo && date > pl.validTo) { notes.push(pl.name + ': rozkład wygasł ' + pl.validTo + '. Wczytaj nowy.'); return; }
-    var en = pl && expiryNote(pl.name, pl.validTo, date); if (en) notes.push(en);
-    if (!deps || !deps.length) { notes.push((pl ? pl.name : id) + ': brak rozkładu na ' + (DAYPL[day] || day) + '.'); return; }
+    var en = pl && expiryNote(pl.name, pl.validTo, todayStr()); if (en) notes.push(en);
+    if (!deps || !deps.length) { notes.push((pl ? pl.name : id) + ': brak rozkładu na ' + (scope === 'tomorrow' ? tg.label : (DAYPL[day] || day)) + '.'); return; }
     deps.forEach(function (d) {
       var go = toMin(d[0]) - acc - buf;
-      if (go >= now) rows.push({ id: id, kind: p.kind, name: pl.name, t: d[0], op: d[3] || null, lines: String(d[1]).split(','), favs: pl.favorites || [], via: d[2] || pl.name, acc: acc, buf: buf, go: go, alarm: alarmAt(go), left: go - now });
+      if (scope === 'now' && go < now) return;   // 'all' keeps past departures (dimmed), 'tomorrow' has no "now"
+      rows.push({ id: id, kind: p.kind, name: pl.name, t: d[0], op: d[3] || null, lines: String(d[1]).split(','), favs: pl.favorites || [], via: d[2] || pl.name, acc: acc, buf: buf, go: go, alarm: alarmAt(go), left: scope === 'tomorrow' ? null : go - now, past: scope === 'all' && go < now });
     });
   });
   rows.sort(function (a, b) { return a.go - b.go; });
   return { rows: rows, notes: notes };
 }
 
-function viewPlan(dir, mode) {
+// One list row. In the full timetable the left cell shows the leave time instead of minutes-left.
+function rowHtml(x, full) {
+  return '<div class="row-item tap' + (x.past ? ' past' : '') + '" data-k="' + esc(rowKey(x)) + '"><div class="in">' +
+    (full ? hm(x.go) + '<small>wyjście</small>' : x.left + '<small>min</small>') + '</div><div class="meta"><b>' + chips(x.lines, x.kind, x.favs) + opBadge(x.op) + '</b> ' + esc(x.via) +
+    '<br>' + ICON[how] + (full ? '' : ' wyjście ' + hm(x.go) + ' ·') + ' ⏰ ' + hmw(x.alarm) + '</div><div class="t"><b>' + x.t + '</b>odjazd</div></div>';
+}
+
+function viewPlan(dir, mode, scope) {
+  scope = SCOPES[scope] ? scope : 'now';
   save('last', { dir: dir, mode: mode });
-  var c = computeRows(dir, mode), rows = c.rows, r = rows[0];
+  var c = computeRows(dir, mode, scope), rows = c.rows, r = rows[0], tg = scopeDate('tomorrow'), sfx = scope === 'now' ? '' : '/' + scope;
   var accLabel = how === 'bike' ? 'Dojazd' : 'Dojście';
+  var base = '#/plan/' + dir + '/';
   var h = crumbs([{ t: 'Plan', href: '#/' }, { t: DIRS[dir], href: '#/mode/' + dir }, { t: MODES[mode] }]) +
-    seg([{ k: 'train', t: '🚆 Pociąg', href: '#/plan/' + dir + '/train' }, { k: 'bus', t: '🚌 MPK', href: '#/plan/' + dir + '/bus' }, { k: 'both', t: '🔀 Oba', href: '#/plan/' + dir + '/both' }], mode) +
+    seg([{ k: 'train', t: '🚆 Pociąg', href: base + 'train' + sfx }, { k: 'bus', t: '🚌 MPK', href: base + 'bus' + sfx }, { k: 'both', t: '🔀 Oba', href: base + 'both' + sfx }], mode) +
+    seg([{ k: 'now', t: 'Od teraz', href: base + mode }, { k: 'all', t: 'Cały dzień', href: base + mode + '/all' }, { k: 'tomorrow', t: tg.short, href: base + mode + '/tomorrow' }], scope) +
     '<div class="seg" id="how"><a data-h="walk" class="' + (how === 'walk' ? 'on' : '') + '">🚶 Pieszo</a><a data-h="bike" class="' + (how === 'bike' ? 'on' : '') + '">🚴 Rowerem</a></div>';
-  var nm = nowMin();
-  h += '<p class="note" style="margin-top:10px">' + DIRS[dir] + ' · teraz ' + hm(nm) + '</p>' + trustBadge();
+  var nm = nowMin(), sel = null;
+  h += '<p class="note" style="margin-top:10px">' + DIRS[dir] + ' · ' + (scope === 'tomorrow' ? scopeDate('tomorrow').label : scope === 'all' ? 'cały dzień · teraz ' + hm(nm) : 'teraz ' + hm(nm)) + '</p>' + trustBadge();
   c.notes.forEach(function (n) { h += '<div class="warn">' + esc(n) + '</div>'; });
+  rows.forEach(function (x) { if (rowKey(x) === detailKey) sel = x; });
+  if (!sel) detailKey = null;
+  var foot = '<p class="note">Dotknij połączenia, aby zobaczyć szczegóły i godzinę budzika.</p><p class="note">' + (getSchedule().custom ? 'Rozkład wczytany ręcznie.' : 'Rozkład wbudowany.') + ' Działa offline.</p>';
+
+  if (scope !== 'now') {   // full timetable (today, past dimmed) or next working day
+    if (!rows.length) return h + '<div class="empty">Brak odjazdów w rozkładzie.<br><small>Wczytaj aktualny rozkład w zakładce Rozkłady.</small></div>';
+    h += '<h2>Cały rozkład (' + rows.length + ')</h2><div class="list-head"><span>Wyjście</span><span>Linia · skąd</span><span>Odjazd</span></div>';
+    var shownNow = scope !== 'all';
+    rows.forEach(function (x) {
+      if (!shownNow && !x.past) { h += '<div class="nowline" id="nowline">▼ teraz ' + hm(nm) + '</div>'; shownNow = true; }
+      h += rowHtml(x, true);
+    });
+    if (!shownNow) h += '<div class="nowline" id="nowline">▲ teraz ' + hm(nm) + ' · wszystkie odjazdy dzisiaj już minęły</div>';
+    return h + foot + detailSheet(sel, scope);
+  }
   if (!r) {
-    return h + '<div class="empty">Brak kolejnych odjazdów w rozkładzie.<br><small>Wczytaj aktualny rozkład w zakładce Rozkłady.</small></div>';
+    return h + '<div class="empty">Brak kolejnych odjazdów dzisiaj.<br><small>Sprawdź plan na ' + esc(tg.label) + ' albo cały dzień.</small>' +
+      '<a class="btn" href="' + base + mode + '/tomorrow">Pokaż: ' + esc(tg.short.toLowerCase()) + '</a>' +
+      '<a class="btn ghost" href="' + base + mode + '/all">Pokaż cały dzień</a></div>';
   }
   h += '<div class="hero tap' + (r.left <= 3 ? ' urgent' : '') + '" data-k="' + esc(rowKey(r)) + '"><div class="label">Wyjdź za</div>' +
     (r.left === 0 ? '<div class="count" style="font-size:56px">teraz!</div>' : '<div class="count">' + r.left + '<span>min</span></div>') +
@@ -204,38 +246,31 @@ function viewPlan(dir, mode) {
     '<div class="note">Na miejscu o ' + hm(r.go + r.acc) + ' · zapas ' + r.buf + ' min · odjazd ' + r.t + '</div></div>' +
     '<a class="adjust" id="adj"><span>' + ICON[how] + ' ' + accLabel + ' <b>' + r.acc + ' min</b> · zapas <b>+' + r.buf + ' min</b></span><span style="color:var(--accent)">Zmień dla tego razu</span></a>';
   if (rows.length > 1) {
-    h += '<h2>Kolejne odjazdy</h2><div class="list-head"><span>Wyjdź za</span><span>Linia · skąd</span><span>Odjazd</span></div>' +
-      rows.slice(1, 25).map(function (x) {
-        return '<div class="row-item tap" data-k="' + esc(rowKey(x)) + '"><div class="in">' + x.left + '<small>min</small></div><div class="meta"><b>' + chips(x.lines, x.kind, x.favs) + opBadge(x.op) + '</b> ' + esc(x.via) +
-          '<br>' + ICON[how] + ' wyjście ' + hm(x.go) + ' · ⏰ ' + hmw(x.alarm) + '</div><div class="t"><b>' + x.t + '</b>odjazd</div></div>';
-      }).join('');
+    h += '<h2>Kolejne odjazdy (' + (rows.length - 1) + ')</h2><div class="list-head"><span>Wyjdź za</span><span>Linia · skąd</span><span>Odjazd</span></div>' +
+      rows.slice(1).map(function (x) { return rowHtml(x, false); }).join('');
   }
-  h += '<p class="note">Dotknij połączenia, aby zobaczyć szczegóły i godzinę budzika.</p>';
-  var sch = getSchedule();
-  h += '<p class="note">' + (sch.custom ? 'Rozkład wczytany ręcznie.' : 'Rozkład wbudowany.') + ' Działa offline.</p>';
+  h += foot;
   h += '<div class="sheet-bg' + (sheetOpen ? ' open' : '') + '" id="sheet"><div class="sheet"><h3>Dla tego wyjścia</h3><p class="note" style="margin:0 0 8px">Nie zmienia ustawień domyślnych.</p>' +
     '<div class="field"><div class="name">' + ICON[how] + ' ' + accLabel + '<small>' + esc(r.name) + '</small></div>' + stepper('ov.acc.' + r.id, r.acc) + '</div>' +
     '<div class="field"><div class="name">Zapas<small>domyślnie ' + bufTime(dir, how) + ' min</small></div>' + stepper('ov.buf', r.buf) + '</div>' +
     '<a class="btn" id="done">Gotowe</a></div></div>';
-  var sel = null; rows.forEach(function (x) { if (rowKey(x) === detailKey) sel = x; });
-  if (!sel) detailKey = null;
-  return h + detailSheet(sel);
+  return h + detailSheet(sel, scope);
 }
 
 // Compact connection popup + the time to set the alarm for.
-function detailSheet(x) {
+function detailSheet(x, scope) {
   var h = '<div class="sheet-bg' + (x ? ' open' : '') + '" id="dsheet">';
   if (x) {
     var wake = wakeMin(), snz = snoozeMin(), alarm = x.alarm, nm = nowMin(), op = OPS[x.op];
     h += '<div class="sheet"><h3>' + chips(x.lines, x.kind, x.favs) + opBadge(x.op) + ' ' + esc(x.via) + '</h3>' +
       '<div class="kv"><span>Odjazd</span><b>' + x.t + '</b></div>' +
-      '<div class="kv"><span>Wyjdź o</span><b>' + hm(x.go) + ' <small>(za ' + x.left + ' min)</small></b></div>' +
+      '<div class="kv"><span>Wyjdź o</span><b>' + hm(x.go) + ' <small>(' + (x.left == null ? scopeDate('tomorrow').label : x.left < 0 ? 'już minęło' : 'za ' + x.left + ' min') + ')</small></b></div>' +
       '<div class="kv"><span>' + (how === 'bike' ? 'Dojazd' : 'Dojście') + ' + zapas</span><b>' + x.acc + ' + ' + x.buf + ' min</b></div>' +
       '<div class="kv"><span>Na miejscu o</span><b>' + hm(x.go + x.acc) + '</b></div>' +
       '<div class="kv"><span>Skąd</span><b>' + esc(x.name) + '</b></div>' +
       (x.kind === 'train' ? '<div class="kv"><span>Przewoźnik</span><b>' + (op ? esc(op.full) : 'brak danych') + '</b></div>' : '') +
       '<div class="alarm"><div class="label">⏰ Ustaw budzik na</div><div class="at">' + hmw(alarm) + '</div>' +
-      '<small>dzwonek ' + hmw(alarm) + ' → drzemka ' + snz + ' min → wstajesz ' + hmw(alarm + snz) + ' → winda ' + hm(x.go) + (alarm < nm ? ' · ten czas już minął' : '') + '</small>' +
+      '<small>dzwonek ' + hmw(alarm) + ' → drzemka ' + snz + ' min → wstajesz ' + hmw(alarm + snz) + ' → winda ' + hm(x.go) + (x.left != null && alarm < nm ? ' · ten czas już minął' : '') + '</small>' +
       '<small class="alt">bez drzemki: ' + hmw(x.go - wake) + ' (od budzika do windy ' + wake + ' min)</small></div>' +
       '<a class="btn" id="dclose">Zamknij</a></div>';
   }
@@ -381,10 +416,12 @@ function saveSchedule(text) {
 }
 
 // ---------- router ----------
+var lastRoute = null;   // re-rendering the same route (probe, 15 s refresh) must keep the scroll position
 function render() {
+  var keepY = location.hash === lastRoute ? (window.scrollY || 0) : 0; lastRoute = location.hash;
   var app = document.getElementById('app'), r = (location.hash || '#/').slice(2).split('/'), tab = 'plan', h;
   if (r[0] === 'mode') h = viewMode(r[1] === 'home' ? 'home' : 'work');
-  else if (r[0] === 'plan') { var d = r[1] === 'home' ? 'home' : 'work', m = MODES[r[2]] ? r[2] : 'bus'; h = viewPlan(d, m); }
+  else if (r[0] === 'plan') { var d = r[1] === 'home' ? 'home' : 'work', m = MODES[r[2]] ? r[2] : 'bus'; h = viewPlan(d, m, r[3]); }
   else if (r[0] === 'settings') { tab = 'settings'; h = viewSettings(r[1] === 'home' ? 'home' : 'work'); }
   else if (r[0] === 'data') { tab = 'data'; h = viewData(); }
   else if (r[0] === 'status') { tab = 'status'; h = viewStatus(); }
@@ -392,7 +429,9 @@ function render() {
   else h = viewDir();
   app.innerHTML = h;
   document.querySelectorAll('nav.tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === tab); });
-  window.scrollTo(0, 0 && 0);
+  window.scrollTo(0, keepY);
+  var nl = document.getElementById('nowline');
+  if (pendingScroll && nl && nl.getBoundingClientRect) { pendingScroll = false; window.scrollTo(0, Math.max(0, nl.getBoundingClientRect().top + (window.scrollY || 0) - 160)); }
   bind(r);
 }
 
@@ -433,8 +472,9 @@ function bind(r) {
   };
 }
 
-window.addEventListener('hashchange', function () { sheetOpen = false; detailKey = null; ov = {}; dataMsg = ''; render(); });
+window.addEventListener('hashchange', function () { sheetOpen = false; detailKey = null; pendingScroll = true; ov = {}; dataMsg = ''; render(); });
 setInterval(function () { if ((location.hash || '').indexOf('#/plan/') === 0 && !sheetOpen) { var y = window.scrollY; render(); window.scrollTo(0, y); } }, 15000);
+pendingScroll = true;
 render();
 probeBuild();
 if (document.addEventListener) document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lastProbe > 300000) probeBuild(); });
