@@ -1,0 +1,21 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1419"><title>Czym jedziesz?</title><link rel="stylesheet" href="style.css"></head><body><div class="app">
+<div class="crumbs" id="crumbs"></div>
+<header><div class="step">Krok 2 z 2</div><h1>Czym jedziesz?</h1></header>
+<div class="big-choice">
+  <a class="choice row" id="l-train" href="result.html#work-train"><span class="ico">🚆</span><span><b>Pociągiem</b><br><small>dojście na peron</small></span></a>
+  <a class="choice row" id="l-bus" href="result.html#work-bus"><span class="ico">🚌</span><span><b>Autobusem</b><br><small>dojście na przystanek</small></span></a>
+  <a class="choice row" id="l-both" href="result.html#work-both"><span class="ico">🔀</span><span><b>Oba</b><br><small>wszystko na jednej liście, co wcześniej</small></span></a>
+</div>
+<script>
+var d=location.hash.slice(1)||'work';
+ document.getElementById('crumbs').innerHTML='<a href="index.html">Plan</a> <i>/</i> <b>'+(d==='home'?'Do domu':'Do biura')+'</b>';
+ ['train','bus','both'].forEach(function(m){document.getElementById('l-'+m).href='result.html#'+d+'-'+m});
+</script>
+<nav class="tabs"><div>
+<a href="index.html" class="on"><span>🕘</span>Plan</a>
+<a href="settings.html"><span>⚙️</span>Ustawienia</a>
+<a href="data.html"><span>📅</span>Rozkłady</a>
+</div></nav>
+</div></body></html>

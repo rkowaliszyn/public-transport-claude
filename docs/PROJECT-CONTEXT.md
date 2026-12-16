@@ -1,0 +1,29 @@
+# Project context and migration status
+
+Last updated: 2026-12-16. Read this first, then `docs/HANDOFF-original-session.md` (technical details of the app, written 2026-12-02 when GitLab `sandbox` was still the source of truth; its "blueprint / Synchronizacja" parts are OBSOLETE).
+
+## Decision (owner requirement)
+- **This GitHub repo (`rkowaliszyn/public-transport-claude`, branch `main`) is the single source of truth for the app and its source code.**
+- The app is moved OUT of the private GitLab repo (`gitlab.com/rkrawczyszyn/sandbox`, `apps/public-transport/`) and stays here until the `@claude` bot has made it solid and usable. Do not sync changes back to GitLab; do not recreate the app there.
+
+## Migration status
+| Item | Status |
+|---|---|
+| `app/`, `tools/`, `deploy.yml` in this repo | done (bot has refreshed schedules daily since 2026-12-08) |
+| `HANDOFF.md` + `mockups/` copied from GitLab | done in this PR (`docs/`, `mockups/`) |
+| Owner's uncommitted edits to `app/app.js`, `app/style.css` | **NOT recovered.** They sit in an old checkout (`C:\Projects\public-transport-claude`) on another PC/profile. Commit them to a branch/PR before the bot starts changing the app. |
+| `@claude` mention workflow (`.github/workflows/claude.yml`) | PR #1; needs `/install-github-app` + secret `CLAUDE_CODE_OAUTH_TOKEN`, then owner merge |
+| Remove `apps/public-transport/` from GitLab `sandbox` master (leave a pointer to this repo) | pending; do LAST, only with owner approval. A local-only deletion commit `d54d6d2` exists on the other machine (never pushed) |
+
+## Working agreement for the bot
+- Claude proposes changes via PR only. No direct pushes to `main`, no auto-merge; the owner reviews, merges, tests the deployed app and replies with `@claude` on the PR/issue.
+- Keep `claude.yml` separate from `deploy.yml`; only OWNER/MEMBER/COLLABORATOR can trigger it (public repo). Never put tokens in code, issues, PRs or logs.
+- Do not change schedule data or data-selection policy, or `deploy.yml` permissions/triggers, without owner approval.
+- Validate with `node --check`, relevant generators/`tools/update.js` when safe; do not overwrite checked-in `app/data` just to test a generator.
+
+## Pipeline notes
+- Workflow `update-and-deploy`: daily cron + push to `main` + manual; refreshes schedules, commits `app/data`, deploys `app/` to Pages.
+- Run 9 (2026-12-10) failed only at `actions/deploy-pages@v4` ("Fetching artifact metadata failed"): transient GitHub-side error. Later runs succeeded; no change made.
+
+## Accounts
+- Owner's personal GitHub: `rkowaliszyn` (admin on this repo). Work account `krawczyszynr_CSL` has read-only access: do not use it.

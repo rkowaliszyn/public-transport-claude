@@ -1,0 +1,112 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1419"><title>Wyjdź za</title><link rel="stylesheet" href="style.css">
+<style>
+.list-head{display:grid;grid-template-columns:76px 1fr auto;gap:12px;padding:0 4px 6px;font-size:11px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+.list-head span:last-child{text-align:right}
+.legend{font-size:13px;color:var(--muted);margin:-2px 0 10px}
+.row-item .in{line-height:1.05}
+.row-item .in small{display:block;margin:0;font-size:11px}
+</style></head><body><div class="app">
+<div class="crumbs" id="crumbs"></div>
+<div class="seg" id="seg">
+  <a href="#work-train" data-m="train">🚆 Pociąg</a>
+  <a href="#work-bus" data-m="bus">🚌 Autobus</a>
+  <a href="#work-both" data-m="both">🔀 Oba</a>
+</div>
+<div class="seg how" id="how">
+  <a data-h="walk">🚶 Pieszo</a>
+  <a data-h="bike">🚴 Rowerem</a>
+</div>
+<p class="note" style="margin-top:10px">Do biura · teraz 07:41 <span class="sample">PRZYKŁAD</span></p>
+
+<div class="hero" id="hero"></div>
+
+<a class="adjust" href="#adjust"><span id="adjTxt"></span><span style="color:var(--accent)">Zmień dla tego razu</span></a>
+
+<h2>Kolejne odjazdy</h2>
+<div class="list-head"><span>Wyjdź za</span><span>Linia · skąd</span><span>Odjazd</span></div>
+<div id="list"></div>
+<p class="note">Dane ważne do 31.12.2026 · wczytane lokalnie, działa offline.</p>
+
+<div class="sheet-bg" id="adjust"><div class="sheet">
+  <h3>Dla tego wyjścia</h3><p class="note" style="margin:0 0 8px">Nie zmienia ustawień domyślnych.</p>
+  <div class="field"><div class="name" id="adjName">Dojście<small>domyślnie 9 min</small></div>
+    <div class="stepper"><button data-k="acc" data-d="-1">−</button><output id="oAcc"></output><button data-k="acc" data-d="1">+</button></div></div>
+  <div class="field"><div class="name">Zapas<small id="adjBufDef"></small></div>
+    <div class="stepper"><button data-k="buf" data-d="-1">−</button><output id="oBuf"></output><button data-k="buf" data-d="1">+</button></div></div>
+  <a class="btn" href="#" id="done">Gotowe</a>
+</div></div>
+
+<script>
+var NOW=7*60+41;
+// czasy domyślne (min) — w prawdziwej apce z ustawień
+var DEF={walk:{bus:9,train:12,buf:5},bike:{bus:4,train:6,buf:2}};
+var DEP=[
+ {t:'08:01',l:['111'],via:'Brucknera',type:'bus'},
+ {t:'08:04',l:['D'],via:'Brucknera',type:'bus'},
+ {t:'08:08',l:['131','911*'],via:'Brucknera',type:'bus'},
+ {t:'08:09',l:['128','914'],via:'Kromera',type:'bus'},
+ {t:'08:13',l:['111','121'],via:'Brucknera',type:'bus'},
+ {t:'08:14',l:['RE'],via:'peron 2',type:'train',s:1},
+ {t:'08:18',l:['D'],via:'Brucknera',type:'bus'},
+ {t:'08:19',l:['128'],via:'Kromera',type:'bus'},
+ {t:'08:22',l:['961'],via:'Brucknera',type:'bus'},
+ {t:'08:32',l:['REGIO'],via:'peron 1',type:'train',s:1}
+];
+var mode=(location.hash.split('-')[1])||'bus', how='walk', ov={};
+try{how=localStorage.getItem('how')||'walk'}catch(e){}
+function mins(s){var p=s.split(':');return +p[0]*60+ +p[1]}
+function hm(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function ico(){return how==='bike'?'🚴':'🚶'}
+function accFor(type){return ov.acc!=null?ov.acc:DEF[how][type]}
+function bufFor(){return ov.buf!=null?ov.buf:DEF[how].buf}
+function chips(d){return d.l.map(function(x){return '<span class="chip '+d.type+'">'+x+'</span>'}).join('')}
+var DIR=location.hash.slice(1).split('-')[0]==='home'?'home':'work';
+var MN={train:'Pociągiem',bus:'Autobusem',both:'Oba'};
+function render(){
+  document.getElementById('crumbs').innerHTML='<a href="index.html">Plan</a> <i>/</i> <a href="mode.html#'+DIR+'">'+(DIR==='home'?'Do domu':'Do biura')+'</a> <i>/</i> <b>'+MN[mode]+'</b>';
+  document.querySelectorAll('#seg a').forEach(function(a){a.classList.toggle('on',a.dataset.m===mode)});
+  document.querySelectorAll('#how a').forEach(function(a){a.classList.toggle('on',a.dataset.h===how)});
+  var rows=DEP.filter(function(d){return mode==='both'||d.type===mode}).map(function(d){
+    var acc=accFor(d.type),buf=bufFor(),go=mins(d.t)-acc-buf;
+    return {d:d,acc:acc,buf:buf,go:go,left:go-NOW};
+  }).filter(function(r){return r.left>=0}).sort(function(a,b){return a.go-b.go});
+  var h=document.getElementById('hero'),r=rows[0];
+  if(!r){h.innerHTML='<div class="label">Brak odjazdów</div>';return}
+  h.className='hero'+(r.left<=3?' urgent':'');
+  var place=r.d.type==='bus'?'🚌 '+r.d.via:'🚆 '+r.d.via;
+  h.innerHTML='<div class="label">Wyjdź za</div><div class="count">'+r.left+'<span>min</span></div>'+
+   '<div class="at">o <b>'+hm(r.go)+'</b></div>'+
+   '<div class="route"><div class="step-pill">'+ico()+(how==='bike'?' Dojazd':' Dojście')+'<b>'+r.acc+' min</b></div><span class="arrow">→</span>'+
+   '<div class="step-pill">'+place+'<b>'+chips(r.d)+' '+r.d.t+'</b></div></div>'+
+   '<div class="note">Na miejscu o '+hm(r.go+r.acc)+' · zapas '+r.buf+' min · odjazd '+r.d.t+'</div>';
+  document.getElementById('adjTxt').innerHTML=ico()+' '+(how==='bike'?'Dojazd':'Dojście')+' <b>'+r.acc+' min</b> · zapas <b>+'+r.buf+' min</b>';
+  document.getElementById('list').innerHTML=rows.slice(1).map(function(x){
+    var d=x.d;
+    return '<div class="row-item"><div class="in">'+x.left+'<small>min</small></div>'+
+     '<div class="meta"><b>'+chips(d)+'</b> '+d.via+(d.s?' <span class="sample">PRZYKŁAD</span>':'')+'<br>'+ico()+' wyjście '+hm(x.go)+'</div>'+
+     '<div class="t"><b>'+d.t+'</b>odjazd</div></div>';
+  }).join('');
+  var type=r.d.type;
+  document.getElementById('adjName').innerHTML=ico()+' '+(how==='bike'?'Dojazd':'Dojście')+'<small>domyślnie '+DEF[how][type]+' min</small>';
+  document.getElementById('adjBufDef').textContent='domyślnie '+DEF[how].buf+' min';
+  document.getElementById('oAcc').textContent=r.acc+' min';
+  document.getElementById('oBuf').textContent=r.buf+' min';
+  window._type=type;
+}
+document.querySelectorAll('#how a').forEach(function(a){a.onclick=function(){how=a.dataset.h;ov={};try{localStorage.setItem('how',how)}catch(e){}render()}});
+document.querySelectorAll('.stepper button').forEach(function(b){b.onclick=function(){
+  var k=b.dataset.k,cur=k==='acc'?accFor(window._type):bufFor();
+  ov[k]=Math.max(0,cur+ +b.dataset.d);render()}});
+document.getElementById('done').onclick=function(){location.hash='#work-'+mode;return false};
+window.addEventListener('hashchange',function(){var m=location.hash.split('-')[1];if(m){mode=m;render()}});
+render();
+</script>
+<nav class="tabs"><div>
+<a href="index.html" class="on"><span>🕘</span>Plan</a>
+<a href="settings.html"><span>⚙️</span>Ustawienia</a>
+<a href="data.html"><span>📅</span>Rozkłady</a>
+</div></nav>
+</div></body></html>

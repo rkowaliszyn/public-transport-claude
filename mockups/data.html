@@ -1,0 +1,23 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1419"><title>Rozkłady</title><link rel="stylesheet" href="style.css"></head><body><div class="app">
+<header><h1>Rozkłady</h1></header>
+<div class="hero" style="margin-top:0">
+  <div class="label">Aktualne dane</div>
+  <div style="font-size:20px;margin-top:6px"><b>Autobusy</b> · Psie Pole</div>
+  <div class="note">56 odjazdów (08:01–10:57) · <span class="pill-ok">✓ działa offline</span></div>
+  <div style="font-size:20px;margin-top:14px"><b>Pociągi</b> <span class="sample">BRAK</span></div>
+  <div class="note">wczytaj plik z rozkładem pociągów</div>
+</div>
+<h2>Wczytaj zaktualizowany rozkład</h2>
+<a class="btn" href="#">📂 Wybierz plik JSON</a>
+<p class="note" style="text-align:center">albo wklej zawartość:</p>
+<textarea placeholder='{"stop":"Psie Pole","validFrom":"2026-12-01","departures":[{"time":"08:01","lines":["111"],"via":"Brucknera"}]}'></textarea>
+<a class="btn ghost" href="#">Zweryfikuj i zapisz</a>
+<p class="note">Poprzednia wersja zostaje w pamięci na wypadek błędu. JSON przygotuje agent AI z nowej tabeli.</p>
+<nav class="tabs"><div>
+<a href="index.html"><span>🕘</span>Plan</a>
+<a href="settings.html"><span>⚙️</span>Ustawienia</a>
+<a href="data.html" class="on"><span>📅</span>Rozkłady</a>
+</div></nav>
+</div></body></html>

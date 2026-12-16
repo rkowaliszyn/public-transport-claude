@@ -1,0 +1,64 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1419"><title>Ustawienia</title><link rel="stylesheet" href="style.css">
+<style>
+.dir{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;margin:28px 0 4px}
+.sub{font-size:13px;color:var(--muted);padding:12px 0 2px;font-weight:600}
+.field.tight{padding:8px 0}
+.field .name .m{display:inline-block;width:26px}
+#seg{margin-bottom:24px}
+.only{font-size:13px;color:var(--muted);padding:6px 0 10px}
+</style></head><body><div class="app">
+<header><h1>Ustawienia</h1><p class="note">Czasy w minutach, w obie strony takie same.</p></header>
+
+<div class="seg" id="seg">
+  <a href="#work" data-d="work">🏠 → 🏢 Do biura</a>
+  <a href="#home" data-d="home">🏢 → 🏠 Do domu</a>
+</div>
+<div id="work">
+<div class="card">
+  <div class="sub">Dom ↔ przystanek MPK Psie Pole</div>
+  <div class="field tight"><div class="name"><span class="m">🚶</span>Pieszo</div><div class="stepper"><button>−</button><output>9 min</output><button>+</button></div></div>
+  <div class="field tight"><div class="name"><span class="m">🚴</span>Rowerem</div><div class="stepper"><button>−</button><output>4 min</output><button>+</button></div></div>
+  <div class="sub">Dom ↔ peron PKP Psie Pole</div>
+  <div class="field tight"><div class="name"><span class="m">🚶</span>Pieszo</div><div class="stepper"><button>−</button><output>12 min</output><button>+</button></div></div>
+  <div class="field tight"><div class="name"><span class="m">🚴</span>Rowerem</div><div class="stepper"><button>−</button><output>6 min</output><button>+</button></div></div>
+</div>
+<h2>Zapas, z domu do biura</h2>
+<div class="card">
+  <div class="field"><div class="name"><span class="m">🚶</span>Pieszo<small>bufor doliczany do dojścia</small></div><div class="stepper"><button>−</button><output>5 min</output><button>+</button></div></div>
+  <div class="field"><div class="name"><span class="m">🚴</span>Rowerem<small>np. na zapięcie roweru</small></div><div class="stepper"><button>−</button><output>2 min</output><button>+</button></div></div>
+</div>
+
+</div>
+<div id="home">
+<div class="card">
+  <div class="sub">Biuro ↔ przystanek MPK Jana Pawła II</div>
+  <div class="field tight"><div class="name"><span class="m">🚶</span>Pieszo</div><div class="stepper"><button>−</button><output>4 min</output><button>+</button></div></div>
+  <div class="only">🚴 rower niedostępny — tylko pieszo</div>
+  <div class="sub">Biuro ↔ peron PKP Szczepin</div>
+  <div class="field tight"><div class="name"><span class="m">🚶</span>Pieszo</div><div class="stepper"><button>−</button><output>7 min</output><button>+</button></div></div>
+  <div class="field tight"><div class="name"><span class="m">🚴</span>Rowerem</div><div class="stepper"><button>−</button><output>3 min</output><button>+</button></div></div>
+</div>
+<h2>Zapas, z biura do domu</h2>
+<div class="card">
+  <div class="field"><div class="name"><span class="m">🚶</span>Pieszo</div><div class="stepper"><button>−</button><output>3 min</output><button>+</button></div></div>
+  <div class="field"><div class="name"><span class="m">🚴</span>Rowerem</div><div class="stepper"><button>−</button><output>2 min</output><button>+</button></div></div>
+</div>
+
+</div>
+<p class="note">Czasy rowerem, do peronów i z biura to wartości przykładowe — do poprawienia.</p>
+<a class="btn" href="index.html">Zapisz</a>
+<a class="btn ghost" href="#">Przywróć zmierzone wartości</a>
+<script>
+ function show(){var d=location.hash==='#home'?'home':'work';
+  ['work','home'].forEach(function(k){document.getElementById(k).style.display=k===d?'':'none'});
+  document.querySelectorAll('#seg a').forEach(function(a){a.classList.toggle('on',a.dataset.d===d)})}
+ window.addEventListener('hashchange',show);show();
+</script>
+<nav class="tabs"><div>
+<a href="index.html"><span>🕘</span>Plan</a>
+<a href="settings.html" class="on"><span>⚙️</span>Ustawienia</a>
+<a href="data.html"><span>📅</span>Rozkłady</a>
+</div></nav>
+</div></body></html>
