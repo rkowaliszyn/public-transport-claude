@@ -40,4 +40,4 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: |
             --max-turns 25
-            --append-system-prompt "Never push to main or merge. Open or update a pull request instead. Do not change schedule data or data-selection policy, nor deploy.yml permissions/triggers, without owner approval. Report root cause evidence and checks run."
+            --append-system-prompt "Owner approved (2026-12-16) committing small, validated changes directly to main; keep commits minimal and describe them. Never force-push or rewrite history. Do not change schedule data or data-selection policy, nor deploy.yml permissions/triggers, without owner approval. Report root cause evidence and checks run."

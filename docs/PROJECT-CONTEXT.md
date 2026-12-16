@@ -16,7 +16,7 @@ Last updated: 2026-12-16 (evening). Read this first, then `docs/HANDOFF-original
 | Remove `apps/public-transport/` from GitLab `sandbox` master (leave a pointer to this repo) | pending; do LAST, only with owner approval. A local-only deletion commit `d54d6d2` exists on the other machine (never pushed) |
 
 ## Working agreement for the bot
-- Claude proposes changes via PR only. No direct pushes to `main`, no auto-merge; the owner reviews, merges, tests the deployed app and replies with `@claude` on the PR/issue.
+- Owner decision 2026-12-16: agents may commit small, validated changes **directly to `main`** (no dev branch, no required PR). Never force-push or rewrite history. Larger or risky changes: still prefer a PR. The owner tests the deployed app and reports issues with `@claude`.
 - Keep `claude.yml` separate from `deploy.yml`; only OWNER/MEMBER/COLLABORATOR can trigger it (public repo). Never put tokens in code, issues, PRs or logs.
 - Do not change schedule data or data-selection policy, or `deploy.yml` permissions/triggers, without owner approval.
 - Validate with `node --check`, relevant generators/`tools/update.js` when safe; do not overwrite checked-in `app/data` just to test a generator.
