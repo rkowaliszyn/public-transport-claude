@@ -1,6 +1,6 @@
 # Project context and migration status
 
-Last updated: 2026-12-16. Read this first, then `docs/HANDOFF-original-session.md` (technical details of the app, written 2026-12-02 when GitLab `sandbox` was still the source of truth; its "blueprint / Synchronizacja" parts are OBSOLETE).
+Last updated: 2026-12-16 (evening). Read this first, then `docs/HANDOFF-original-session.md` (technical details of the app, written 2026-12-02 when GitLab `sandbox` was still the source of truth; its "blueprint / Synchronizacja" parts are OBSOLETE).
 
 ## Decision (owner requirement)
 - **This GitHub repo (`rkowaliszyn/public-transport-claude`, branch `main`) is the single source of truth for the app and its source code.**
@@ -11,8 +11,8 @@ Last updated: 2026-12-16. Read this first, then `docs/HANDOFF-original-session.m
 |---|---|
 | `app/`, `tools/`, `deploy.yml` in this repo | done (bot has refreshed schedules daily since 2026-12-08) |
 | `HANDOFF.md` + `mockups/` copied from GitLab | done in this PR (`docs/`, `mockups/`) |
-| Owner's uncommitted edits to `app/app.js`, `app/style.css` | **NOT recovered.** They sit in an old checkout (`C:\Projects\public-transport-claude`) on another PC/profile. Commit them to a branch/PR before the bot starts changing the app. |
-| `@claude` mention workflow (`.github/workflows/claude.yml`) | PR #1; needs `/install-github-app` + secret `CLAUDE_CODE_OAUTH_TOKEN`, then owner merge |
+| Owner's uncommitted edits to `app/app.js`, `app/style.css` | **Dropped** (owner decision 2026-12-16): old checkout not found, nothing on GitHub. The bot starts from the current `main`. |
+| `@claude` mention workflow (`.github/workflows/claude.yml`) | **live** (PR #1 merged; secret `CLAUDE_CODE_OAUTH_TOKEN` set; trigger tested on issue #3) |
 | Remove `apps/public-transport/` from GitLab `sandbox` master (leave a pointer to this repo) | pending; do LAST, only with owner approval. A local-only deletion commit `d54d6d2` exists on the other machine (never pushed) |
 
 ## Working agreement for the bot
@@ -23,7 +23,8 @@ Last updated: 2026-12-16. Read this first, then `docs/HANDOFF-original-session.m
 
 ## Pipeline notes
 - Workflow `update-and-deploy`: daily cron + push to `main` + manual; refreshes schedules, commits `app/data`, deploys `app/` to Pages.
-- Run 9 (2026-12-10) failed only at `actions/deploy-pages@v4` ("Fetching artifact metadata failed"): transient GitHub-side error. Later runs succeeded; no change made.
+- Deploy flake: `actions/deploy-pages@v4` sometimes reports "Found 0 artifact(s)" right after a successful upload (runs on 2026-12-10 and 2026-12-16 after the docs PR merge; artifact was present). GitHub-side timing issue; the next run succeeded. If it recurs often, propose a retry guard via PR.
 
 ## Accounts
 - Owner's personal GitHub: `rkowaliszyn` (admin on this repo). Work account `krawczyszynr_CSL` has read-only access: do not use it.
+
