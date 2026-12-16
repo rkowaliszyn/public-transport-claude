@@ -3,7 +3,7 @@
 Offline-first PWA: pokazuje, za ile minut wyjść na autobus lub pociąg. Czyste HTML/CSS/JS, bez builda.
 
 - `mockups/` — statyczne makiety ekranów (historia projektu).
-- `app/` — właściwa aplikacja. Ten folder jest blueprintem; publikacja na GitHub Pages to jego kopia w osobnym publicznym repo.
+- `app/` — aplikacja (źródło prawdy to to repo; GitLab `sandbox` nie jest już używany). Kontekst i status migracji: `docs/PROJECT-CONTEXT.md`.
 
 ## Uruchomienie
 - Lokalnie: otwórz `app/index.html` (działa z `file://`, bez service workera).
