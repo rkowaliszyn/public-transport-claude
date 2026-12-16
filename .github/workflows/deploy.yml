@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      repair_test:
+        description: 'Run the Claude repair job even if everything is healthy (end-to-end test)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,6 +29,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      health: ${{ steps.health.outcome }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,6 +41,15 @@ jobs:
       - name: Refresh schedules
         if: github.event_name != 'push'
         run: node tools/update.js
+      # Health check: fails on expired/stale data or when a newer published MPK feed is missing from the data.
+      # continue-on-error so the site is still deployed; the repair job below reacts to the failure.
+      - name: Check schedule health
+        id: health
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          CHECK_ONLINE: '1'
+        run: node tools/check.js
       - name: Commit schedule changes
         if: github.event_name != 'push'
         run: |
@@ -53,3 +69,70 @@ jobs:
           path: app
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Self-healing: when the daily run fails or the health check fails, Claude investigates and fixes our side
+  # (tools/, app/) or files an issue when the cause is upstream. Runs only on the daily cron (or a manual
+  # test), never on runs started by its own redeploy, so it cannot loop (at most one attempt per day).
+  repair:
+    needs: deploy
+    if: >-
+      always() && (github.event_name == 'schedule' || inputs.repair_test == true) &&
+      (needs.deploy.result == 'failure' || needs.deploy.outputs.health == 'failure' || inputs.repair_test == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: before
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Bash(node:*),Bash(git:*),Bash(gh:*),Bash(curl:*),Bash(unzip:*),Bash(ls:*),Bash(cat:*),Bash(grep:*),Read,Edit,Write,Glob,Grep"
+          prompt: |
+            You are the on-call maintainer of the schedule pipeline of this app (workflow "update-and-deploy",
+            run ${{ github.run_id }} in ${{ github.repository }}). The daily refresh failed or the schedule health
+            check (tools/check.js) failed. Deploy job result: ${{ needs.deploy.result }}; health check: ${{ needs.deploy.outputs.health }}.
+            Manual end-to-end test run: ${{ inputs.repair_test }}.
+
+            1. Read docs/PROJECT-CONTEXT.md and docs/HANDOFF-original-session.md first.
+            2. Find the cause. Read the failed job log (gh run view ${{ github.run_id }} --log-failed, or
+               gh run view ${{ github.run_id }} --log), and reproduce locally: node tools/update.js, then
+               CHECK_ONLINE=1 node tools/check.js.
+            3. Classify the cause:
+               (a) our side (script bug, changed file naming/format upstream, parser regression) -> fix it with the
+                   smallest possible change in tools/ or app/;
+               (b) upstream (the next feed is simply not published yet, host down) -> change NO code; the daily job
+                   will pick the feed up by itself once it appears;
+               (c) transient (network blip) -> change nothing.
+            4. For (a): validate (node --check on changed files, node tools/update.js, CHECK_ONLINE=1 node tools/check.js
+               must exit 0), then commit with a clear message and push to main (git push origin HEAD:main).
+               Regenerated app/data from tools/update.js is expected, exactly as the daily job commits it.
+               Never force-push or rewrite history.
+            5. Always finish by reporting in ONE GitHub issue titled "[schedule-health] <short cause>": first look for
+               an open issue with that prefix and add a comment instead of creating a duplicate. Include evidence
+               (log lines, check output), the classification, what you changed and how you verified it. Close the issue
+               with a comment if you fixed the problem. Do not write the literal text of an at-mention in the issue.
+               Skip the issue for (c) and for a healthy test run (then only print a short "healthy" report).
+
+            Hard rules: do not change the data-selection policy (stops, lines, agencies, weekday-only rules, via
+            logic), .github/workflows/*.yml (permissions or triggers), or secrets. Never print or commit tokens.
+            Never disable or loosen a check just to get green; if you cannot fix it, say so in the issue.
+      - name: Redeploy if Claude pushed a fix
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "${{ steps.before.outputs.sha }}" ]; then
+            gh workflow run deploy.yml --ref main
+          fi

@@ -104,6 +104,8 @@ for (const place of Object.keys(PLACES)) {
   const ps = periodsFor(place);
   const old = S.places[place]; const keep = { name: old.name, kind: old.kind };
   if (old.favorites) keep.favorites = old.favorites;
+  const feeds = DIRS.map(d => (/(\d{4}-\d\d-\d\d)$/.exec(path.basename(d)) || [])[1]).filter(Boolean);   // feed start dates (update.js names dirs mpk-YYYY-MM-DD)
+  if (feeds.length) keep.feeds = feeds;
   S.places[place] = Object.assign(keep, { validTo: maxEnd, updatedAt: new Date().toISOString().slice(0, 10), periods: ps.map(p => (p.skip.length ? p : { from: p.from, to: p.to, deps: p.deps })) });
   console.log(place, ps.map(p => `${p.from}..${p.to}${p.skip.length ? ' skip ' + p.skip.length : ''}: ${p.deps.weekday.length}`));
 }

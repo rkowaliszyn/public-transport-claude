@@ -19,6 +19,7 @@ Last updated: 2026-12-16 (evening). Read this first, then `docs/HANDOFF-original
 - Owner decision 2026-12-16: agents may commit small, validated changes **directly to `main`** (no dev branch, no required PR). Never force-push or rewrite history. Larger or risky changes: still prefer a PR. The owner tests the deployed app and reports issues with `@claude`.
 - Keep `claude.yml` separate from `deploy.yml`; only OWNER/MEMBER/COLLABORATOR can trigger it (public repo). Never put tokens in code, issues, PRs or logs.
 - Do not change schedule data or data-selection policy, or `deploy.yml` permissions/triggers, without owner approval.
+  - Exception, owner decision 2026-12-16: the `repair` job in `deploy.yml` (see below) is approved. It may fix `tools/` and `app/` and regenerate `app/data` via `tools/update.js` when the daily run or health check fails. It still must not change the data-selection policy or workflow permissions/triggers.
 - Validate with `node --check`, relevant generators/`tools/update.js` when safe; do not overwrite checked-in `app/data` just to test a generator.
 
 ## Pipeline notes
@@ -34,3 +35,9 @@ Last updated: 2026-12-16 (evening). Read this first, then `docs/HANDOFF-original
 - Every place has `updatedAt` (generation date, `YYYY-MM-DD`), written by `gen-mpk.js` / `gen-trains.js`. The Status tab uses it with `validTo`. Consequence: the daily refresh now commits `app/data` every day, even if schedules did not change.
 - Status tab rules: yellow when `validTo` is <= 3 days away or data is > 3 days old; red when expired or data is > 7 days old. The app cannot know if a newer feed was published upstream.
 - Connection popup alarm time = leave time - `settings['wake']` minutes (default 0; wake-up routine config is a TODO).
+
+## Self-monitoring and self-repair (2026-12-16, owner-approved: Claude should watch and fix this on its own)
+- `tools/check.js` runs after the daily refresh (`CHECK_ONLINE=1`). Errors (exit 1): expired data, data not refreshed for > 3 days, missing `validTo`/`updatedAt`, or a newer MPK feed published upstream that is missing from the data (`feeds` field). Warnings only: schedule ends in <= 3 days (waiting for upstream), no departures today.
+- `tools/feeds.js` holds the shared parser of the Open Wroclaw file list (used by `update.js` and `check.js`).
+- Job `repair` in `deploy.yml` runs only on the daily cron (or a manual dispatch with `repair_test=true`), after a failed refresh/check. Claude reproduces, classifies (our bug / upstream not published / transient), fixes our side, pushes to `main`, redispatches the workflow to deploy, and files or updates one issue titled `[schedule-health] ...`. Upstream-only causes change no code. At most one attempt per day (no loop: its own redeploy is a `workflow_dispatch` with `repair_test=false`).
+- A fixed `0 4 * * *`-style alert is not needed: a failing daily run also produces GitHub's own failure e-mail, and the app's Status tab shows the same rules.

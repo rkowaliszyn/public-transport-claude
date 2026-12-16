@@ -9,6 +9,9 @@ window.SCHEDULE = {
     "mpk-psie-pole": {
       "name": "MPK Psie Pole",
       "kind": "bus",
+      "feeds": [
+        "2026-12-14"
+      ],
       "validTo": "2026-12-20",
       "updatedAt": "2026-12-16",
       "periods": [
@@ -537,6 +540,9 @@ window.SCHEDULE = {
       "favorites": [
         "12",
         "13"
+      ],
+      "feeds": [
+        "2026-12-14"
       ],
       "validTo": "2026-12-20",
       "updatedAt": "2026-12-16",

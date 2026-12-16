@@ -5,7 +5,7 @@
 //  - pociągi: https://mkuran.pl/gtfs/polish_trains.zip
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 
-const LIST = 'https://api.open-data.cui.wroclaw.pl/od2-files/';
+const { LIST, mpkFeeds } = require('./feeds');
 const TRAINS = 'https://mkuran.pl/gtfs/polish_trains.zip';
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-update-'));
 
@@ -23,9 +23,7 @@ function unzip(zip, dir) {
 
 (async () => {
   const files = await (await fetch(LIST)).json();
-  const gtfs = files
-    .map(f => { const m = /^OtwartyWroclaw_rozklad_jazdy_GTFS_(\d\d)(\d\d)(\d{4})$/.exec(f.nazwa_pliku_bez_rozszerzenia); return m && f.typ_pliku === 'zip' ? { url: f.download_url, from: `${m[3]}-${m[2]}-${m[1]}` } : null; })
-    .filter(Boolean).sort((a, b) => a.from.localeCompare(b.from));
+  const gtfs = mpkFeeds(files);
   if (!gtfs.length) throw new Error('Brak plików GTFS MPK na liście');
   const today = new Date().toISOString().slice(0, 10);
   const current = gtfs.filter(f => f.from <= today).pop();
