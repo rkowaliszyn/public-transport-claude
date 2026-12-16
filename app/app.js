@@ -50,6 +50,18 @@ function depsFor(pl, day, date) {
   }
   return pl.periods ? null : pl.deps && pl.deps[day];
 }
+// Ile dni zostało do końca ważności (0 = ostatni dzień); null gdy brak daty.
+function daysLeft(validTo, date) {
+  if (!validTo) return null;
+  var a = validTo.split('-'), b = date.split('-');
+  return Math.round((Date.UTC(+a[0], a[1] - 1, +a[2]) - Date.UTC(+b[0], b[1] - 1, +b[2])) / 86400000);
+}
+var WARN_DAYS = 3;
+function expiryNote(name, validTo, date) {
+  var n = daysLeft(validTo, date);
+  if (n == null || n < 0 || n > WARN_DAYS) return null;
+  return '⚠️ ' + name + ': rozkład kończy się ' + validTo + (n === 0 ? ' (dziś ostatni dzień)' : n === 1 ? ' (jutro)' : ' (za ' + n + ' dni)') + '. Nowy wczyta się sam, gdy telefon ma internet.';
+}
 var DAYPL ={ weekday: 'dni robocze', saturday: 'sobotę', sunday: 'niedzielę' };
 
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -94,6 +106,7 @@ function computeRows(dir, mode) {
     var buf = ov.buf != null ? ov.buf : bufTime(dir, how);
     var pl = sch.places && sch.places[id], date = todayStr(), deps = pl && depsFor(pl, day, date);
     if (pl && pl.validTo && date > pl.validTo) { notes.push(pl.name + ': rozkład wygasł ' + pl.validTo + '. Wczytaj nowy.'); return; }
+    var en = pl && expiryNote(pl.name, pl.validTo, date); if (en) notes.push(en);
     if (!deps || !deps.length) { notes.push((pl ? pl.name : id) + ': brak rozkładu na ' + (DAYPL[day] || day) + '.'); return; }
     deps.forEach(function (d) {
       var go = toMin(d[0]) - acc - buf;
@@ -174,6 +187,7 @@ function viewData() {
   });
   h += '<div class="note" style="margin-top:12px">Ważny: ' + (m.validFrom || '?') + ' → ' + (m.validTo || 'brak daty') + '</div>' +
     (m.note ? '<div class="note">' + esc(m.note) + '</div>' : '') + '</div>';
+  Object.keys(s.places).forEach(function (id) { var en = expiryNote(s.places[id].name, s.places[id].validTo, today); if (en) h += '<div class="warn">' + esc(en) + '</div>'; });
   if (expired) h += '<div class="warn">Ten rozkład wygasł ' + esc(m.validTo) + '. Wczytaj nowy.</div>';
   if (dataMsg) h += '<div class="warn" style="color:var(--text)">' + esc(dataMsg) + '</div>';
   h += '<h2>Wczytaj zaktualizowany rozkład</h2>' +
