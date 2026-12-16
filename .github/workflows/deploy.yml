@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     outputs:
       health: ${{ steps.health.outcome }}
     steps:
@@ -71,7 +71,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
+      # Known GitHub flake: deploy-pages sometimes reports "Found 0 artifact(s)" right after a successful upload.
+      # One automatic retry after a short wait; if the retry fails too, the job fails (and the repair job runs on cron).
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait before deploy retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
   # Self-healing: when the daily run fails or the health check fails, Claude investigates and fixes our side
