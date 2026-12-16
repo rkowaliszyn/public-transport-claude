@@ -34,7 +34,7 @@ Last updated: 2026-12-16 (evening). Read this first, then `docs/HANDOFF-original
 - Train departures carry a 4th element: GTFS agency id (`KD` = Koleje Dolnośląskie, `PR` = PolRegio/REGIO). The app shows a yellow KD / red REGIO badge; missing value = no badge.
 - Every place has `updatedAt` (generation date, `YYYY-MM-DD`), written by `gen-mpk.js` / `gen-trains.js`. The Status tab uses it with `validTo`. Consequence: the daily refresh now commits `app/data` every day, even if schedules did not change.
 - Status tab rules: yellow when `validTo` is <= 3 days away or data is > 3 days old; red when expired or data is > 7 days old. The app cannot know if a newer feed was published upstream.
-- Connection popup alarm time = leave time - `settings['wake']` minutes (default 0; wake-up routine config is a TODO).
+- Tab "Wspólne" (`#/common`): `settings.wake` = alarm-to-elevator minutes (default 10), `settings.snooze` = one snooze (default 5). Alarm time = leave time - wake - snooze (`alarmAt()` in app.js); shown in the hero card, list rows and the connection popup (popup also shows the no-snooze time).
 
 ## Self-monitoring and self-repair (2026-12-16, owner-approved: Claude should watch and fix this on its own)
 - `tools/check.js` runs after the daily refresh (`CHECK_ONLINE=1`). Errors (exit 1): expired data, data not refreshed for > 3 days, missing `validTo`/`updatedAt`, or a newer MPK feed published upstream that is missing from the data (`feeds` field). Warnings only: schedule ends in <= 3 days (waiting for upstream), no departures today.

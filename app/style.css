@@ -131,3 +131,8 @@ input[type=file]{display:none}
 .trust.warn{border-color:var(--warn)}.trust.warn b{color:var(--warn)}
 .trust.bad{border-color:#e5484d}.trust.bad b{color:#e5484d}
 .trust.wait b{color:var(--muted);font-weight:500}
+
+.alarm-line{margin-top:6px;font-size:16px;color:var(--muted)}.alarm-line b{color:var(--text);font-size:18px}
+.alarm small.alt{display:block;margin-top:6px}
+nav.tabs a{font-size:11px}
+.stepper output{white-space:nowrap}

@@ -83,8 +83,16 @@ var OPS = { KD: { cls: 'kd', t: 'KD', full: 'Koleje Dolnośląskie' }, PR: { cls
 function opBadge(op) { var o = OPS[op]; return o ? '<span class="op ' + o.cls + '">' + o.t + '</span>' : ''; }
 function rowKey(x) { return x.id + '|' + x.t + '|' + x.lines.join(','); }
 function hmw(m) { return hm(((m % 1440) + 1440) % 1440); }   // wrap past midnight
-// Wake-up routine length in minutes. Configurable later (settings key 'wake'); 0 until then.
-function wakeMin() { var v = settings['wake']; return typeof v === 'number' ? v : 0; }
+// Settings shared by all routes (tab "Wspólne"). Stored in the same 'pt.settings' object under 'wake' / 'snooze'.
+var COMMON = {
+  wake:   { def: 10, label: 'Od budzika do windy', hint: 'minuty od dzwonka do wyjścia z domu' },
+  snooze: { def: 5,  label: 'Drzemka',             hint: 'jedna drzemka, wliczona w godzinę budzika' }
+};
+function commonTime(k) { var v = settings[k]; return typeof v === 'number' ? v : COMMON[k].def; }
+function wakeMin() { return commonTime('wake'); }
+function snoozeMin() { return commonTime('snooze'); }
+// Alarm time (minutes since midnight) for leaving at `go`: leave − alarm-to-elevator − one snooze.
+function alarmAt(go) { return go - wakeMin() - snoozeMin(); }
 var detailKey = null;
 
 // ---------- freshness probe: did THIS open get its files from the network? ----------
@@ -167,7 +175,7 @@ function computeRows(dir, mode) {
     if (!deps || !deps.length) { notes.push((pl ? pl.name : id) + ': brak rozkładu na ' + (DAYPL[day] || day) + '.'); return; }
     deps.forEach(function (d) {
       var go = toMin(d[0]) - acc - buf;
-      if (go >= now) rows.push({ id: id, kind: p.kind, name: pl.name, t: d[0], op: d[3] || null, lines: String(d[1]).split(','), favs: pl.favorites || [], via: d[2] || pl.name, acc: acc, buf: buf, go: go, left: go - now });
+      if (go >= now) rows.push({ id: id, kind: p.kind, name: pl.name, t: d[0], op: d[3] || null, lines: String(d[1]).split(','), favs: pl.favorites || [], via: d[2] || pl.name, acc: acc, buf: buf, go: go, alarm: alarmAt(go), left: go - now });
     });
   });
   rows.sort(function (a, b) { return a.go - b.go; });
@@ -190,6 +198,7 @@ function viewPlan(dir, mode) {
   h += '<div class="hero tap' + (r.left <= 3 ? ' urgent' : '') + '" data-k="' + esc(rowKey(r)) + '"><div class="label">Wyjdź za</div>' +
     (r.left === 0 ? '<div class="count" style="font-size:56px">teraz!</div>' : '<div class="count">' + r.left + '<span>min</span></div>') +
     '<div class="at">o <b>' + hm(r.go) + '</b></div>' +
+    '<div class="alarm-line">⏰ budzik <b>' + hmw(r.alarm) + '</b>' + (r.alarm < nm ? ' <small>(już minął)</small>' : '') + '</div>' +
     '<div class="route"><div class="step-pill">' + ICON[how] + ' ' + accLabel + '<b>' + r.acc + ' min</b></div><span class="arrow">→</span>' +
     '<div class="step-pill">' + ICON[r.kind] + ' ' + esc(r.via) + '<b>' + chips(r.lines, r.kind, r.favs) + opBadge(r.op) + ' ' + r.t + '</b></div></div>' +
     '<div class="note">Na miejscu o ' + hm(r.go + r.acc) + ' · zapas ' + r.buf + ' min · odjazd ' + r.t + '</div></div>' +
@@ -198,7 +207,7 @@ function viewPlan(dir, mode) {
     h += '<h2>Kolejne odjazdy</h2><div class="list-head"><span>Wyjdź za</span><span>Linia · skąd</span><span>Odjazd</span></div>' +
       rows.slice(1, 25).map(function (x) {
         return '<div class="row-item tap" data-k="' + esc(rowKey(x)) + '"><div class="in">' + x.left + '<small>min</small></div><div class="meta"><b>' + chips(x.lines, x.kind, x.favs) + opBadge(x.op) + '</b> ' + esc(x.via) +
-          '<br>' + ICON[how] + ' wyjście ' + hm(x.go) + '</div><div class="t"><b>' + x.t + '</b>odjazd</div></div>';
+          '<br>' + ICON[how] + ' wyjście ' + hm(x.go) + ' · ⏰ ' + hmw(x.alarm) + '</div><div class="t"><b>' + x.t + '</b>odjazd</div></div>';
       }).join('');
   }
   h += '<p class="note">Dotknij połączenia, aby zobaczyć szczegóły i godzinę budzika.</p>';
@@ -217,7 +226,7 @@ function viewPlan(dir, mode) {
 function detailSheet(x) {
   var h = '<div class="sheet-bg' + (x ? ' open' : '') + '" id="dsheet">';
   if (x) {
-    var wake = wakeMin(), alarm = x.go - wake, nm = nowMin(), op = OPS[x.op];
+    var wake = wakeMin(), snz = snoozeMin(), alarm = x.alarm, nm = nowMin(), op = OPS[x.op];
     h += '<div class="sheet"><h3>' + chips(x.lines, x.kind, x.favs) + opBadge(x.op) + ' ' + esc(x.via) + '</h3>' +
       '<div class="kv"><span>Odjazd</span><b>' + x.t + '</b></div>' +
       '<div class="kv"><span>Wyjdź o</span><b>' + hm(x.go) + ' <small>(za ' + x.left + ' min)</small></b></div>' +
@@ -226,7 +235,8 @@ function detailSheet(x) {
       '<div class="kv"><span>Skąd</span><b>' + esc(x.name) + '</b></div>' +
       (x.kind === 'train' ? '<div class="kv"><span>Przewoźnik</span><b>' + (op ? esc(op.full) : 'brak danych') + '</b></div>' : '') +
       '<div class="alarm"><div class="label">⏰ Ustaw budzik na</div><div class="at">' + hmw(alarm) + '</div>' +
-      '<small>wyjście ' + hm(x.go) + ' − rutyna budzenia ' + wake + ' min' + (alarm < nm ? ' · ten czas już minął' : '') + '</small></div>' +
+      '<small>dzwonek ' + hmw(alarm) + ' → drzemka ' + snz + ' min → wstajesz ' + hmw(alarm + snz) + ' → winda ' + hm(x.go) + (alarm < nm ? ' · ten czas już minął' : '') + '</small>' +
+      '<small class="alt">bez drzemki: ' + hmw(x.go - wake) + ' (od budzika do windy ' + wake + ' min)</small></div>' +
       '<a class="btn" id="dclose">Zamknij</a></div>';
   }
   return h + '</div>';
@@ -304,6 +314,15 @@ function viewSettings(dir) {
   return h;
 }
 
+function viewCommon() {
+  var h = '<header><h1>Wspólne</h1></header><div class="card">';
+  ['wake', 'snooze'].forEach(function (k) {
+    h += '<div class="field"><div class="name">' + COMMON[k].label + '<small>' + COMMON[k].hint + '</small></div>' + stepper('common.' + k, commonTime(k)) + '</div>';
+  });
+  return h + '</div><p class="note">Budzik = wyjście − ' + wakeMin() + ' min do windy − ' + snoozeMin() + ' min drzemki. Zmiany zapisują się od razu, tylko w tym telefonie i dotyczą wszystkich tras.</p>' +
+    '<a class="btn ghost" id="resetc">Przywróć domyślne (wspólne)</a>';
+}
+
 var dataMsg = '';
 function viewData() {
   var sch = getSchedule(), s = sch.s, m = s.meta || {}, today = todayStr();
@@ -369,6 +388,7 @@ function render() {
   else if (r[0] === 'settings') { tab = 'settings'; h = viewSettings(r[1] === 'home' ? 'home' : 'work'); }
   else if (r[0] === 'data') { tab = 'data'; h = viewData(); }
   else if (r[0] === 'status') { tab = 'status'; h = viewStatus(); }
+  else if (r[0] === 'common') { tab = 'common'; h = viewCommon(); }
   else h = viewDir();
   app.innerHTML = h;
   document.querySelectorAll('nav.tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === tab); });
@@ -387,8 +407,12 @@ function bind(r) {
         ov[key] = Math.max(0, cur + d);
       } else {
         var parts = k.split('.'), cur2;
-        cur2 = parts[0] === 'buf' ? bufTime(parts[1], parts[2]) : placeTime(parts[0], parts[1]);
-        settings[k] = Math.max(0, cur2 + d); save('settings', settings);
+        if (parts[0] === 'common') { cur2 = commonTime(parts[1]); settings[parts[1]] = Math.min(180, Math.max(0, cur2 + d)); }
+        else {
+          cur2 = parts[0] === 'buf' ? bufTime(parts[1], parts[2]) : placeTime(parts[0], parts[1]);
+          settings[k] = Math.max(0, cur2 + d);
+        }
+        save('settings', settings);
       }
       render(); window.scrollTo(0, y);
     };
@@ -400,6 +424,7 @@ function bind(r) {
   if ($('adj')) $('adj').onclick = function () { sheetOpen = true; render(); };
   if ($('done')) $('done').onclick = function () { sheetOpen = false; render(); };
   if ($('reset')) $('reset').onclick = function () { if (confirm('Przywrócić domyślne czasy?')) { settings = {}; drop('settings'); render(); } };
+  if ($('resetc')) $('resetc').onclick = function () { if (confirm('Przywrócić domyślne wartości wspólne?')) { delete settings.wake; delete settings.snooze; save('settings', settings); render(); } };
   if ($('saveJson')) $('saveJson').onclick = function () { saveSchedule($('paste').value); };
   if ($('builtin')) $('builtin').onclick = function () { drop('schedule'); dataMsg = 'Przywrócono wbudowany rozkład.'; render(); };
   if ($('file')) $('file').onchange = function () {
