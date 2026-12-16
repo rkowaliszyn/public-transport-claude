@@ -87,10 +87,58 @@ function hmw(m) { return hm(((m % 1440) + 1440) % 1440); }   // wrap past midnig
 function wakeMin() { var v = settings['wake']; return typeof v === 'number' ? v : 0; }
 var detailKey = null;
 
+// ---------- freshness probe: did THIS open get its files from the network? ----------
+// build.json is written by the deploy workflow (sha, builtAt, health of the server-side check). The service worker
+// stamps every response with x-source / x-fetched-at, so we know if it came from the network or the offline cache.
+var build = { state: 'checking', at: null, info: null };   // state: checking | online | offline | unknown
+var lastProbe = 0;
+function probeBuild() {
+  if (typeof fetch !== 'function') { build = { state: 'unknown' }; return; }
+  lastProbe = Date.now();
+  fetch('build.json', { cache: 'no-store' }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var src = r.headers.get('x-source'), at = r.headers.get('x-fetched-at');
+    return r.json().then(function (j) {
+      build = src === 'cache' ? { state: 'offline', at: at || null, info: j } : { state: 'online', at: at || new Date().toISOString(), info: j };
+    });
+  }).catch(function () { build = { state: 'unknown', at: null, info: null }; })
+    .then(function () { var h = location.hash || '#/'; if (h === '#/' || /^#\/(plan|status)/.test(h)) render(); });
+}
+function fmtAt(iso) {   // "dziś 05:47" or "15.12 05:47" (device local time)
+  var d = new Date(iso); if (!iso || isNaN(d)) return null;
+  var t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return localDate(d) === localDate(new Date()) ? 'dziś ' + t : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + t;
+}
+// One verdict for the badge: green only if rules are ok AND this open fetched from the network AND the server's
+// own health check passed AND the data was generated today/yesterday.
+function trustInfo() {
+  var sch = getSchedule(), s = sch.s, today = todayStr(), worst = 'ok', msg = null, updated = null;
+  ['bus', 'train'].forEach(function (k) {
+    var r = sourceStatus(s, k, today);
+    if (RANK[r.level] > RANK[worst]) { worst = r.level; msg = r.msgs[0]; }
+    if (r.updated && (!updated || r.updated < updated)) updated = r.updated;
+  });
+  if (sch.custom) return { level: 'warn', text: '⚠️ Ręcznie wczytany rozkład', sub: 'Wbudowany jest ignorowany (Rozkłady → Wróć do wbudowanego).' };
+  if (worst === 'bad') return { level: 'bad', text: '❌ Rozkłady nieaktualne', sub: msg };
+  if (build.state === 'checking') return { level: 'wait', text: 'Sprawdzam aktualność…' };
+  var got = fmtAt(build.at);
+  if (build.state === 'offline') return { level: 'warn', text: '⚠️ Offline: nie mogę potwierdzić aktualności', sub: 'Dane z ostatniego pobrania' + (got ? ' (' + got + ')' : '') + (updated ? ', wygenerowane ' + updated : '') + '.' };
+  if (build.state === 'unknown') return { level: 'warn', text: '⚠️ Nie mogę potwierdzić aktualności', sub: 'Brak informacji o wersji z serwera.' };
+  if (worst === 'warn') return { level: 'warn', text: '⚠️ Uwaga', sub: msg };
+  var hl = build.info && build.info.health;
+  if (hl !== 'success') return { level: 'warn', text: '⚠️ Serwer nie potwierdził kontroli rozkładów', sub: 'Ostatnia kontrola: ' + (hl || 'brak danych') + '.' };
+  if (!updated || dayDiff(today, updated) > 1) return { level: 'warn', text: '⚠️ Dane z ' + (updated || '?'), sub: 'Nie są z dzisiaj ani z wczoraj.' };
+  return { level: 'ok', text: '✅ Rozkłady aktualne', sub: 'Pobrano ' + (got || '?') + ' · dane z ' + updated };
+}
+function trustBadge() {
+  var t = trustInfo();
+  return '<a class="trust ' + t.level + '" href="#/status"><b>' + esc(t.text) + '</b>' + (t.sub ? '<small>' + esc(t.sub) + '</small>' : '') + '</a>';
+}
+
 // ---------- widoki ----------
 function viewDir() {
   var last = load('last', null);
-  return '<header><div class="step">Krok 1 z 2</div><h1>Dokąd jedziesz?</h1></header>' +
+  return '<header><div class="step">Krok 1 z 2</div><h1>Dokąd jedziesz?</h1></header>' + trustBadge() +
     '<div class="big-choice">' +
     '<a class="choice row" href="#/mode/work"><span class="ico">🏢</span><span><b>Do biura</b><br><small>z domu</small></span></a>' +
     '<a class="choice row" href="#/mode/home"><span class="ico">🏠</span><span><b>Do domu</b><br><small>z biura</small></span></a></div>' +
@@ -134,7 +182,7 @@ function viewPlan(dir, mode) {
     seg([{ k: 'train', t: '🚆 Pociąg', href: '#/plan/' + dir + '/train' }, { k: 'bus', t: '🚌 MPK', href: '#/plan/' + dir + '/bus' }, { k: 'both', t: '🔀 Oba', href: '#/plan/' + dir + '/both' }], mode) +
     '<div class="seg" id="how"><a data-h="walk" class="' + (how === 'walk' ? 'on' : '') + '">🚶 Pieszo</a><a data-h="bike" class="' + (how === 'bike' ? 'on' : '') + '">🚴 Rowerem</a></div>';
   var nm = nowMin();
-  h += '<p class="note" style="margin-top:10px">' + DIRS[dir] + ' · teraz ' + hm(nm) + '</p>';
+  h += '<p class="note" style="margin-top:10px">' + DIRS[dir] + ' · teraz ' + hm(nm) + '</p>' + trustBadge();
   c.notes.forEach(function (n) { h += '<div class="warn">' + esc(n) + '</div>'; });
   if (!r) {
     return h + '<div class="empty">Brak kolejnych odjazdów w rozkładzie.<br><small>Wczytaj aktualny rozkład w zakładce Rozkłady.</small></div>';
@@ -222,6 +270,11 @@ function viewStatus() {
   var h = '<header><h1>Status rozkładów</h1></header><div class="verdict ' + worst + '"><span>' + LVL[worst][0] + '</span><b>' +
     (worst === 'ok' ? 'Rozkłady są aktualne' : worst === 'warn' ? 'Sprawdź uwagi poniżej' : 'Nie ufaj planowi — dane są nieaktualne') + '</b></div>';
   if (sch.custom) h += '<div class="warn">Używasz ręcznie wczytanego rozkładu. Wbudowany (odświeżany codziennie) jest ignorowany. Wejdź w Rozkłady → „Wróć do wbudowanego”.</div>';
+  var bi = build.info || {}, got = fmtAt(build.at);
+  h += '<h2>Ta aplikacja na telefonie</h2><div class="card status"><div class="kv"><span>Ostatnie pobranie z serwera</span><b>' + (got || 'brak danych') + '</b></div>' +
+    '<div class="kv"><span>Tym razem</span><b>' + (build.state === 'online' ? 'z internetu' : build.state === 'offline' ? 'z pamięci offline' : build.state === 'checking' ? 'sprawdzam…' : 'nieznane') + '</b></div>' +
+    '<div class="kv"><span>Wersja kodu</span><b>' + esc(bi.sha || '?') + (bi.builtAt && fmtAt(bi.builtAt) ? ' <small>(zbudowana ' + fmtAt(bi.builtAt) + ')</small>' : '') + '</b></div>' +
+    '<div class="kv"><span>Kontrola na serwerze</span><b>' + (bi.health === 'success' ? 'OK' : bi.health ? 'błąd (' + esc(bi.health) + ')' : 'brak danych') + '</b></div></div>';
   srcs.forEach(function (x) {
     var r = x.r;
     h += '<h2>' + esc(x.t) + '</h2><div class="card status ' + r.level + '"><div class="lvl">' + LVL[r.level][0] + ' <b>' + LVL[r.level][1] + '</b></div>' +
@@ -230,7 +283,7 @@ function viewStatus() {
       '<div class="kv"><span>Ważny do</span><b>' + (r.validTo || 'brak daty') + '</b></div>' +
       r.msgs.map(function (m) { return '<div class="msg">' + esc(m) + '</div>'; }).join('') + '</div>';
   });
-  return h + '<p class="note">Dziś: ' + today + '. Aplikacja nie sprawdza, czy opublikowano nowszy rozkład; dane odświeżają się automatycznie raz dziennie (ok. 04:17) i wczytują się, gdy telefon ma internet. „Ostatnia aktualizacja” to data wygenerowania danych, nie data publikacji przez MPK/PKP.</p>';
+  return h + '<p class="note">Dziś: ' + today + '. Serwer odświeża rozkłady raz dziennie (ok. 04:17) i sprawdza je własną kontrolą. Telefon pobiera je sam, gdy otworzysz apkę z internetem. „Ostatnia aktualizacja” to data wygenerowania danych, nie data publikacji przez MPK/PKP.</p>';
 }
 
 function viewSettings(dir) {
@@ -358,5 +411,7 @@ function bind(r) {
 window.addEventListener('hashchange', function () { sheetOpen = false; detailKey = null; ov = {}; dataMsg = ''; render(); });
 setInterval(function () { if ((location.hash || '').indexOf('#/plan/') === 0 && !sheetOpen) { var y = window.scrollY; render(); window.scrollTo(0, y); } }, 15000);
 render();
+probeBuild();
+if (document.addEventListener) document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lastProbe > 300000) probeBuild(); });
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
