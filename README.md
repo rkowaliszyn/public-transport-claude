@@ -3,6 +3,7 @@
 Offline-first PWA: pokazuje, za ile minut wyjść na autobus lub pociąg. Czyste HTML/CSS/JS, bez builda.
 
 - `mockups/` — statyczne makiety ekranów (historia projektu).
+- `rytmy/` — druga aplikacja: „Rytmy i progresje” (PWA dla gitarzysty, Vite + React), wdrażana pod `/rytmy/`. Opis, spec i decyzje: `rytmy/README.md`, `rytmy/docs/SPEC.md`.
 - `app/` — aplikacja (źródło prawdy to to repo; GitLab `sandbox` nie jest już używany). Kontekst i status migracji: `docs/PROJECT-CONTEXT.md`.
 
 ## Uruchomienie

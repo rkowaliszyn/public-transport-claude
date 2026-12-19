@@ -1,0 +1,29 @@
+# Type-check, test and build the Rytmy i progresje app on every change under rytmy/.
+name: rytmy-ci
+
+on:
+  push:
+    paths: ['rytmy/**', '.github/workflows/rytmy-ci.yml']
+  pull_request:
+    paths: ['rytmy/**', '.github/workflows/rytmy-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rytmy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rytmy/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

@@ -5,6 +5,8 @@ name: update-and-deploy
 on:
   push:
     branches: [main]
+    # Rytmy i progresje commits its own data (rytmy/data) through the API; that must not trigger a redeploy.
+    paths-ignore: ['rytmy/data/**']
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
@@ -62,6 +64,19 @@ jobs:
               git push
             fi
           fi
+      # Second app, served under /rytmy/. continue-on-error + conditional copy: a failure here never blocks the schedule app.
+      - name: Build Rytmy i progresje
+        id: rytmy
+        continue-on-error: true
+        working-directory: rytmy
+        run: |
+          npm ci
+          npm run build
+      - name: Add Rytmy to the Pages artifact
+        if: steps.rytmy.outcome == 'success'
+        run: |
+          rm -rf app/rytmy
+          cp -R rytmy/dist app/rytmy
       # Deployed build info, read by the app (probeBuild) to show the green/yellow/red trust badge.
       - name: Write build info
         run: |

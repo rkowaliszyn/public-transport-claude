@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#101418"/>
+  <!-- four beats of a bar, accent on 1 -->
+  <rect x="124" y="150" width="46" height="212" rx="23" fill="#ff7a3d"/>
+  <rect x="198" y="198" width="46" height="164" rx="23" fill="#e8edf0"/>
+  <rect x="272" y="198" width="46" height="164" rx="23" fill="#e8edf0"/>
+  <rect x="346" y="198" width="46" height="164" rx="23" fill="#e8edf0"/>
+</svg>
