@@ -13,7 +13,7 @@ window.SCHEDULE = {
         "2026-12-14"
       ],
       "validTo": "2026-12-20",
-      "updatedAt": "2026-12-18",
+      "updatedAt": "2026-12-19",
       "periods": [
         {
           "from": "2026-12-14",
@@ -427,7 +427,7 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-16",
+          "from": "2026-12-17",
           "to": "2027-01-15",
           "skip": ["2026-12-24", "2026-12-25", "2027-01-01", "2027-01-06"],
           "deps": {
@@ -531,8 +531,8 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-16",
-      "updatedAt": "2026-12-18"
+      "validTo": "2027-01-17",
+      "updatedAt": "2026-12-19"
     },
     "mpk-jp2": {
       "name": "MPK Jana Pawła II (→ pl. Grunwaldzki)",
@@ -545,7 +545,7 @@ window.SCHEDULE = {
         "2026-12-14"
       ],
       "validTo": "2026-12-20",
-      "updatedAt": "2026-12-18",
+      "updatedAt": "2026-12-19",
       "periods": [
         {
           "from": "2026-12-14",
@@ -801,7 +801,7 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-16",
+          "from": "2026-12-17",
           "to": "2027-01-15",
           "skip": ["2026-12-24", "2026-12-25", "2027-01-01", "2027-01-06"],
           "deps": {
@@ -907,8 +907,8 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-16",
-      "updatedAt": "2026-12-18"
+      "validTo": "2027-01-17",
+      "updatedAt": "2026-12-19"
     }
   }
 };
