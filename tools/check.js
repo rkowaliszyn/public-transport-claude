@@ -13,11 +13,12 @@ const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSy
 const S = ctx.window.SCHEDULE;
 
 const diff = (a, b) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 864e5);
-const dow = new Date(today + 'T12:00:00Z').getUTCDay();
-const isWeekday = dow >= 1 && dow <= 5;
-function depsFor(p, date) {   // same logic as depsFor() in app.js (weekday only)
-  for (const q of p.periods || []) if (q.from <= date && date <= q.to && !(q.skip || []).includes(date)) return q.deps && q.deps.weekday;
-  return p.periods ? null : p.deps && p.deps.weekday;
+const { typeOf } = require('./periods');
+const dayType = typeOf(today);   // weekday | saturday | sunday
+function depsFor(p, date) {   // same logic as depsFor() in app.js: a period without this day type is not a match
+  const t = typeOf(date);
+  for (const q of p.periods || []) if (q.from <= date && date <= q.to && !(q.skip || []).includes(date) && q.deps && q.deps[t]) return q.deps[t];
+  return p.periods ? null : p.deps && p.deps[t];
 }
 
 const problems = [];   // { level: 'error' | 'warning', msg }
@@ -34,7 +35,7 @@ for (const [label, kind] of Object.entries(groups)) {
     if (left < 0) add('error', `${label}/${id}: schedule expired on ${p.validTo}`);
     else {
       if (left <= WARN_DAYS) add('warning', `${label}/${id}: schedule ends ${p.validTo} (${left} day(s) left); waiting for the next upstream feed`);
-      if (isWeekday && !((depsFor(p, today) || []).length)) add('warning', `${label}/${id}: no departures today (${today}); holiday or data gap`);
+      if (!((depsFor(p, today) || []).length)) add('warning', `${label}/${id}: no ${dayType} departures today (${today}); holiday or data gap`);
     }
     if (!p.updatedAt) add('error', `${label}/${id}: missing updatedAt`);
     else if (diff(today, p.updatedAt) > STALE_DAYS) add('error', `${label}/${id}: data not refreshed for ${diff(today, p.updatedAt)} days (updatedAt ${p.updatedAt})`);

@@ -41,12 +41,13 @@ function dayType() {
 }
 function localDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function todayStr() { return qs('date') || localDate(new Date()); }
-// Odjazdy miejsca na dany dzień: najpierw okresy (periods: from/to/skip/deps), potem zwykłe deps.
+// Departures of a place for a day: periods first (from/to/skip/deps; each period holds one day type), then plain deps.
+// A period that has no timetable for the requested day type is not a match: keep searching.
 function depsFor(pl, day, date) {
   var ps = pl.periods || [];
   for (var i = 0; i < ps.length; i++) {
     var p = ps[i];
-    if (p.from <= date && date <= p.to && !(p.skip && p.skip.indexOf(date) >= 0)) return p.deps && p.deps[day];
+    if (p.from <= date && date <= p.to && !(p.skip && p.skip.indexOf(date) >= 0) && p.deps && p.deps[day]) return p.deps[day];
   }
   return pl.periods ? null : pl.deps && pl.deps[day];
 }
@@ -62,7 +63,7 @@ function expiryNote(name, validTo, date) {
   if (n == null || n < 0 || n > WARN_DAYS) return null;
   return '⚠️ ' + name + ': rozkład kończy się ' + validTo + (n === 0 ? ' (dziś ostatni dzień)' : n === 1 ? ' (jutro)' : ' (za ' + n + ' dni)') + '. Nowy wczyta się sam, gdy telefon ma internet.';
 }
-var DAYPL ={ weekday: 'dni robocze', saturday: 'sobotę', sunday: 'niedzielę' };
+var DAYPL = { weekday: 'dni robocze', saturday: 'sobotę', sunday: 'niedzielę' };
 
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -143,6 +144,26 @@ function trustBadge() {
   return '<a class="trust ' + t.level + '" href="#/status"><b>' + esc(t.text) + '</b>' + (t.sub ? '<small>' + esc(t.sub) + '</small>' : '') + '</a>';
 }
 
+// ---------- pre-departure checklist ----------
+// Ticks are stored per day and per direction (pt.check = { date, work: [ids], home: [ids] }) and reset on a new day.
+var CHECKLIST = [
+  { id: 'deo', ico: '🧴', t: 'Anty-smród' }, { id: 'laptop', ico: '💻', t: 'Laptop' }, { id: 'mouse', ico: '🖱️', t: 'Mysz' },
+  { id: 'kbd', ico: '⌨️', t: 'Klawiatura' }, { id: 'food', ico: '🍱', t: 'Jedzenie' }, { id: 'glasses', ico: '👓', t: 'Okulary' },
+  { id: 'tissues', ico: '🤧', t: 'Chusteczki' }
+];
+function checkState() {
+  var s = load('check', null), t = todayStr();
+  return s && s.date === t ? { date: t, work: s.work || [], home: s.home || [] } : { date: t, work: [], home: [] };
+}
+function checkCard(dir) {
+  var done = checkState()[dir], n = done.length, all = n === CHECKLIST.length;
+  return '<div class="card check' + (all ? ' done' : '') + '"><div class="check-head"><b>' + (all ? '✅ Wszystko spakowane' : '🎒 Przed wyjściem') + '</b><span>' + n + '/' + CHECKLIST.length + '</span></div>' +
+    CHECKLIST.map(function (it) {
+      var on = done.indexOf(it.id) >= 0;
+      return '<a class="check-item' + (on ? ' on' : '') + '" data-c="' + it.id + '"><span class="box">' + (on ? '✓' : '') + '</span><span class="ico">' + it.ico + '</span>' + esc(it.t) + '</a>';
+    }).join('') + (n ? '<a class="check-reset" id="checkreset">Wyczyść</a>' : '') + '</div>';
+}
+
 // ---------- widoki ----------
 function viewDir() {
   var last = load('last', null);
@@ -162,16 +183,19 @@ function viewMode(dir) {
 
 var sheetOpen = false;
 var pendingScroll = false;   // scroll the full timetable to the "teraz" line once after navigating
-var SCOPES = { now: 1, all: 1, tomorrow: 1 };
+var DATE_RE = /^\d{4}-\d\d-\d\d$/;
 var WDAY = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
-// Which date/day a scope shows. 'tomorrow' = next working day (Fri/Sat/Sun -> Monday); data is weekday-only.
+var WSHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So'];
+function validScope(s) { return s === 'now' || s === 'all' || s === 'tomorrow' || DATE_RE.test(s || ''); }
+function isDayScope(s) { return s !== 'now' && s !== 'all'; }   // a whole other day: no "now", no minutes-left
+function addDays(date, n) { var d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + n); return localDate(d); }
+function typeOfDate(date) { var g = new Date(date + 'T12:00:00').getDay(); return g === 0 ? 'sunday' : g === 6 ? 'saturday' : 'weekday'; }
+// Which date and day type a scope shows. 'tomorrow' = next calendar day; a YYYY-MM-DD scope = that exact day (any weekday).
 function scopeDate(scope) {
   var t = todayStr();
-  if (scope !== 'tomorrow') return { date: t, day: dayType(), label: null };
-  var d = new Date(t + 'T12:00:00');
-  do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6);
-  var date = localDate(d), tom = dayDiff(date, t) === 1;
-  return { date: date, day: 'weekday', label: (tom ? 'jutro' : WDAY[d.getDay()]) + ' ' + date, short: tom ? 'Jutro' : WDAY[d.getDay()].charAt(0).toUpperCase() + WDAY[d.getDay()].slice(1) };
+  if (!isDayScope(scope)) return { date: t, day: dayType(), label: null };
+  var date = DATE_RE.test(scope) ? scope : addDays(t, 1), diff = dayDiff(date, t), name = WDAY[new Date(date + 'T12:00:00').getDay()];
+  return { date: date, day: typeOfDate(date), label: (diff === 1 ? 'jutro' : diff === 0 ? 'dziś' : name) + ' ' + date + (diff === 1 ? ' (' + name + ')' : '') };
 }
 
 function computeRows(dir, mode, scope) {
@@ -186,11 +210,11 @@ function computeRows(dir, mode, scope) {
     var pl = sch.places && sch.places[id], deps = pl && depsFor(pl, day, date);
     if (pl && pl.validTo && date > pl.validTo) { notes.push(pl.name + ': rozkład wygasł ' + pl.validTo + '. Wczytaj nowy.'); return; }
     var en = pl && expiryNote(pl.name, pl.validTo, todayStr()); if (en) notes.push(en);
-    if (!deps || !deps.length) { notes.push((pl ? pl.name : id) + ': brak rozkładu na ' + (scope === 'tomorrow' ? tg.label : (DAYPL[day] || day)) + '.'); return; }
+    if (!deps || !deps.length) { notes.push((pl ? pl.name : id) + ': brak rozkładu na ' + (isDayScope(scope) ? tg.label : (DAYPL[day] || day)) + '.'); return; }
     deps.forEach(function (d) {
       var go = toMin(d[0]) - acc - buf;
       if (scope === 'now' && go < now) return;   // 'all' keeps past departures (dimmed), 'tomorrow' has no "now"
-      rows.push({ id: id, kind: p.kind, name: pl.name, t: d[0], op: d[3] || null, lines: String(d[1]).split(','), favs: pl.favorites || [], via: d[2] || pl.name, acc: acc, buf: buf, go: go, alarm: alarmAt(go), left: scope === 'tomorrow' ? null : go - now, past: scope === 'all' && go < now });
+      rows.push({ id: id, kind: p.kind, name: pl.name, t: d[0], op: d[3] || null, lines: String(d[1]).split(','), favs: pl.favorites || [], via: d[2] || pl.name, acc: acc, buf: buf, go: go, alarm: alarmAt(go), left: isDayScope(scope) ? null : go - now, past: scope === 'all' && go < now });
     });
   });
   rows.sort(function (a, b) { return a.go - b.go; });
@@ -198,6 +222,16 @@ function computeRows(dir, mode, scope) {
 }
 
 // One list row. In the full timetable the left cell shows the leave time instead of minutes-left.
+// Strip with the days after tomorrow (any weekday): pick any day to see its timetable.
+function dayStrip(prefix, scope) {
+  var t = todayStr(), h = '<div class="days">';
+  for (var i = 2; i <= 8; i++) {
+    var date = addDays(t, i), g = new Date(date + 'T12:00:00').getDay();
+    h += '<a class="day' + (scope === date ? ' on' : '') + (g === 0 || g === 6 ? ' we' : '') + '" href="' + prefix + date + '">' + WSHORT[g] + '<small>' + date.slice(8) + '.' + date.slice(5, 7) + '</small></a>';
+  }
+  return h + '</div>';
+}
+
 function rowHtml(x, full) {
   return '<div class="row-item tap' + (x.past ? ' past' : '') + '" data-k="' + esc(rowKey(x)) + '"><div class="in">' +
     (full ? hm(x.go) + '<small>wyjście</small>' : x.left + '<small>min</small>') + '</div><div class="meta"><b>' + chips(x.lines, x.kind, x.favs) + opBadge(x.op) + '</b> ' + esc(x.via) +
@@ -205,17 +239,17 @@ function rowHtml(x, full) {
 }
 
 function viewPlan(dir, mode, scope) {
-  scope = SCOPES[scope] ? scope : 'now';
+  scope = validScope(scope) ? scope : 'now';
   save('last', { dir: dir, mode: mode });
   var c = computeRows(dir, mode, scope), rows = c.rows, r = rows[0], tg = scopeDate('tomorrow'), sfx = scope === 'now' ? '' : '/' + scope;
   var accLabel = how === 'bike' ? 'Dojazd' : 'Dojście';
   var base = '#/plan/' + dir + '/';
   var h = crumbs([{ t: 'Plan', href: '#/' }, { t: DIRS[dir], href: '#/mode/' + dir }, { t: MODES[mode] }]) +
     seg([{ k: 'train', t: '🚆 Pociąg', href: base + 'train' + sfx }, { k: 'bus', t: '🚌 MPK', href: base + 'bus' + sfx }, { k: 'both', t: '🔀 Oba', href: base + 'both' + sfx }], mode) +
-    seg([{ k: 'now', t: 'Od teraz', href: base + mode }, { k: 'all', t: 'Cały dzień', href: base + mode + '/all' }, { k: 'tomorrow', t: tg.short, href: base + mode + '/tomorrow' }], scope) +
+    seg([{ k: 'now', t: 'Od teraz', href: base + mode }, { k: 'all', t: 'Cały dzień', href: base + mode + '/all' }, { k: 'tomorrow', t: 'Jutro', href: base + mode + '/tomorrow' }], scope) + (scope === 'now' ? '' : dayStrip(base + mode + '/', scope)) +
     '<div class="seg" id="how"><a data-h="walk" class="' + (how === 'walk' ? 'on' : '') + '">🚶 Pieszo</a><a data-h="bike" class="' + (how === 'bike' ? 'on' : '') + '">🚴 Rowerem</a></div>';
   var nm = nowMin(), sel = null;
-  h += '<p class="note" style="margin-top:10px">' + DIRS[dir] + ' · ' + (scope === 'tomorrow' ? scopeDate('tomorrow').label : scope === 'all' ? 'cały dzień · teraz ' + hm(nm) : 'teraz ' + hm(nm)) + '</p>' + trustBadge();
+  h += '<p class="note" style="margin-top:10px">' + DIRS[dir] + ' · ' + (isDayScope(scope) ? scopeDate(scope).label : scope === 'all' ? 'cały dzień · teraz ' + hm(nm) : 'teraz ' + hm(nm)) + '</p>' + trustBadge();
   c.notes.forEach(function (n) { h += '<div class="warn">' + esc(n) + '</div>'; });
   rows.forEach(function (x) { if (rowKey(x) === detailKey) sel = x; });
   if (!sel) detailKey = null;
@@ -224,7 +258,7 @@ function viewPlan(dir, mode, scope) {
   if (scope !== 'now') {   // full timetable (today, past dimmed) or next working day
     if (!rows.length) return h + '<div class="empty">Brak odjazdów w rozkładzie.<br><small>Wczytaj aktualny rozkład w zakładce Rozkłady.</small></div>';
     h += '<h2>Cały rozkład (' + rows.length + ')</h2><div class="list-head"><span>Wyjście</span><span>Linia · skąd</span><span>Odjazd</span></div>';
-    var shownNow = scope !== 'all';
+    var shownNow = isDayScope(scope);
     rows.forEach(function (x) {
       if (!shownNow && !x.past) { h += '<div class="nowline" id="nowline">▼ teraz ' + hm(nm) + '</div>'; shownNow = true; }
       h += rowHtml(x, true);
@@ -234,7 +268,7 @@ function viewPlan(dir, mode, scope) {
   }
   if (!r) {
     return h + '<div class="empty">Brak kolejnych odjazdów dzisiaj.<br><small>Sprawdź plan na ' + esc(tg.label) + ' albo cały dzień.</small>' +
-      '<a class="btn" href="' + base + mode + '/tomorrow">Pokaż: ' + esc(tg.short.toLowerCase()) + '</a>' +
+      '<a class="btn" href="' + base + mode + '/tomorrow">Pokaż: jutro</a>' +
       '<a class="btn ghost" href="' + base + mode + '/all">Pokaż cały dzień</a></div>';
   }
   h += '<div class="hero tap' + (r.left <= 3 ? ' urgent' : '') + '" data-k="' + esc(rowKey(r)) + '"><div class="label">Wyjdź za</div>' +
@@ -244,7 +278,7 @@ function viewPlan(dir, mode, scope) {
     '<div class="route"><div class="step-pill">' + ICON[how] + ' ' + accLabel + '<b>' + r.acc + ' min</b></div><span class="arrow">→</span>' +
     '<div class="step-pill">' + ICON[r.kind] + ' ' + esc(r.via) + '<b>' + chips(r.lines, r.kind, r.favs) + opBadge(r.op) + ' ' + r.t + '</b></div></div>' +
     '<div class="note">Na miejscu o ' + hm(r.go + r.acc) + ' · zapas ' + r.buf + ' min · odjazd ' + r.t + '</div></div>' +
-    '<a class="adjust" id="adj"><span>' + ICON[how] + ' ' + accLabel + ' <b>' + r.acc + ' min</b> · zapas <b>+' + r.buf + ' min</b></span><span style="color:var(--accent)">Zmień dla tego razu</span></a>';
+    '<a class="adjust" id="adj"><span>' + ICON[how] + ' ' + accLabel + ' <b>' + r.acc + ' min</b> · zapas <b>+' + r.buf + ' min</b></span><span style="color:var(--accent)">Zmień dla tego razu</span></a>' + checkCard(dir);
   if (rows.length > 1) {
     h += '<h2>Kolejne odjazdy (' + (rows.length - 1) + ')</h2><div class="list-head"><span>Wyjdź za</span><span>Linia · skąd</span><span>Odjazd</span></div>' +
       rows.slice(1).map(function (x) { return rowHtml(x, false); }).join('');
@@ -264,7 +298,7 @@ function detailSheet(x, scope) {
     var wake = wakeMin(), snz = snoozeMin(), alarm = x.alarm, nm = nowMin(), op = OPS[x.op];
     h += '<div class="sheet"><h3>' + chips(x.lines, x.kind, x.favs) + opBadge(x.op) + ' ' + esc(x.via) + '</h3>' +
       '<div class="kv"><span>Odjazd</span><b>' + x.t + '</b></div>' +
-      '<div class="kv"><span>Wyjdź o</span><b>' + hm(x.go) + ' <small>(' + (x.left == null ? scopeDate('tomorrow').label : x.left < 0 ? 'już minęło' : 'za ' + x.left + ' min') + ')</small></b></div>' +
+      '<div class="kv"><span>Wyjdź o</span><b>' + hm(x.go) + ' <small>(' + (x.left == null ? scopeDate(scope).label : x.left < 0 ? 'już minęło' : 'za ' + x.left + ' min') + ')</small></b></div>' +
       '<div class="kv"><span>' + (how === 'bike' ? 'Dojazd' : 'Dojście') + ' + zapas</span><b>' + x.acc + ' + ' + x.buf + ' min</b></div>' +
       '<div class="kv"><span>Na miejscu o</span><b>' + hm(x.go + x.acc) + '</b></div>' +
       '<div class="kv"><span>Skąd</span><b>' + esc(x.name) + '</b></div>' +
@@ -295,8 +329,8 @@ function sourceStatus(s, kind, today) {
   if (left == null) raise('warn', 'Brak daty ważności w danych.');
   else if (left < 0) raise('bad', 'Rozkład wygasł ' + r.validTo + '.');
   else if (left <= WARN_DAYS) raise('warn', 'Rozkład kończy się ' + r.validTo + (left === 0 ? ' (dziś)' : ' (za ' + left + ' dni)') + '.');
-  if (left != null && left >= 0 && dayType() === 'weekday') {
-    r.ids.forEach(function (id) { var d = depsFor(s.places[id], 'weekday', today); if (!d || !d.length) raise('warn', s.places[id].name + ': brak odjazdów na dziś (święto lub luka w danych).'); });
+  if (left != null && left >= 0) {
+    r.ids.forEach(function (id) { var d = depsFor(s.places[id], dayType(), today); if (!d || !d.length) raise('warn', s.places[id].name + ': brak odjazdów na dziś (święto lub luka w danych).'); });
   }
   if (!r.updated) raise('warn', 'Brak daty ostatniej aktualizacji w danych.');
   else {
@@ -460,6 +494,14 @@ function bind(r) {
   document.querySelectorAll('.tap[data-k]').forEach(function (el) { el.onclick = function () { detailKey = el.dataset.k; render(); }; });
   if ($('dclose')) $('dclose').onclick = function () { detailKey = null; render(); };
   if ($('dsheet')) $('dsheet').onclick = function (e) { if (e.target === $('dsheet')) { detailKey = null; render(); } };
+  document.querySelectorAll('[data-c]').forEach(function (el) {
+    el.onclick = function () {
+      var dir = r[1] === 'home' ? 'home' : 'work', st = checkState(), i = st[dir].indexOf(el.dataset.c);
+      if (i >= 0) st[dir].splice(i, 1); else st[dir].push(el.dataset.c);
+      save('check', st); render();
+    };
+  });
+  if ($('checkreset')) $('checkreset').onclick = function () { var dir = r[1] === 'home' ? 'home' : 'work', st = checkState(); st[dir] = []; save('check', st); render(); };
   if ($('adj')) $('adj').onclick = function () { sheetOpen = true; render(); };
   if ($('done')) $('done').onclick = function () { sheetOpen = false; render(); };
   if ($('reset')) $('reset').onclick = function () { if (confirm('Przywrócić domyślne czasy?')) { settings = {}; drop('settings'); render(); } };

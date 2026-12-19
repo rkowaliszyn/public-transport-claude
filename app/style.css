@@ -139,3 +139,21 @@ nav.tabs a{font-size:11px}
 
 .nowline{margin:6px 0;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent);font-size:13px;font-weight:700;text-align:center}
 .empty .btn{margin-top:14px}
+
+/* pre-departure checklist */
+.check{margin-top:12px;padding:6px 14px 10px}
+.check-head{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:16px}
+.check-head span{color:var(--muted);font-variant-numeric:tabular-nums}
+.check.done{border-color:var(--accent)}.check.done .check-head b{color:var(--accent)}
+.check-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:17px;cursor:pointer}
+.check-item .box{width:28px;height:28px;border-radius:8px;border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent-ink);flex:none}
+.check-item.on .box{background:var(--accent);border-color:var(--accent)}
+.check-item.on{color:var(--muted)}.check-item.on .ico{opacity:.5}
+.check-item .ico{font-size:22px;width:28px;text-align:center}
+.check-reset{display:block;text-align:right;color:var(--muted);font-size:13px;padding-top:8px;cursor:pointer}
+/* day strip: pick any other day */
+.days{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
+.day{flex:none;min-width:56px;text-align:center;padding:8px 6px;border-radius:12px;background:var(--surface2);border:2px solid var(--line);font-weight:700;font-size:15px}
+.day small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.day.we{color:var(--warn)}
+.day.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.day.on small{color:var(--accent-ink)}

@@ -138,7 +138,7 @@ jobs:
                with a comment if you fixed the problem. Do not write the literal text of an at-mention in the issue.
                Skip the issue for (c) and for a healthy test run (then only print a short "healthy" report).
 
-            Hard rules: do not change the data-selection policy (stops, lines, agencies, weekday-only rules, via
+            Hard rules: do not change the data-selection policy (stops, lines, agencies, day types: weekday, saturday and sunday are all included, via
             logic), .github/workflows/*.yml (permissions or triggers), or secrets. Never print or commit tokens.
             Never disable or loosen a check just to get green; if you cannot fix it, say so in the issue.
       - name: Redeploy if Claude pushed a fix

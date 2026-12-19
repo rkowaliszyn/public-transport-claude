@@ -2,6 +2,7 @@
 // z GTFS-a mkuran.pl (https://mkuran.pl/gtfs/polish_trains.zip) i wpisuje je do app/data/schedule.js.
 // Użycie: node tools/gen-trains.js <folder-z-rozpakowanym-gtfs>
 const fs = require('fs'), vm = require('vm'), path = require('path');
+const { buildPeriods } = require('./periods');
 const DIR = process.argv[2];
 if (!DIR) { console.error('Podaj folder z rozpakowanym GTFS'); process.exit(1); }
 
@@ -42,33 +43,19 @@ for (const [id, xs] of Object.entries(byTrip)) {
   for (const d of dates[t.service_id] || []) (dep[place][iso(d)] = dep[place][iso(d)] || []).push(row);
 }
 
-const isWeekday = d => { const g = new Date(d + 'T12:00:00').getDay(); return g >= 1 && g <= 5; };
-function periodsFor(place) {
-  const groups = new Map();
-  Object.keys(dep[place]).sort().filter(isWeekday).forEach(d => {
-    const rows = dep[place][d].sort((x, y) => x[0].localeCompare(y[0]) || x[1].localeCompare(y[1]));
-    const key = JSON.stringify(rows);
-    if (!groups.has(key)) groups.set(key, { rows, dates: [] });
-    groups.get(key).dates.push(d);
-  });
-  return [...groups.values()].map(g => {
-    const from = g.dates[0], to = g.dates[g.dates.length - 1];
-    const all = Object.keys(dep[place]).sort().filter(isWeekday).filter(d => d >= from && d <= to);
-    return { from, to, skip: all.filter(d => !g.dates.includes(d)), deps: { weekday: g.rows } };
-  }).sort((p, q) => (p.skip.length ? 0 : 1) - (q.skip.length ? 0 : 1) || p.from.localeCompare(q.from)).map(p => (p.skip.length ? p : (delete p.skip, p)));
-}
+const cmp = (x, y) => x[0].localeCompare(y[0]) || x[1].localeCompare(y[1]);
 
 const file = path.join(__dirname, '..', 'app', 'data', 'schedule.js');
 const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
 const S = ctx.window.SCHEDULE;
-const feedEnd = csv('feed_info.txt')[0].feed_end_date;
+const feedInfo = csv('feed_info.txt')[0], feedEnd = feedInfo.feed_end_date, feedStart = feedInfo.feed_start_date;
 for (const place of Object.keys(dep)) {
-  const ps = periodsFor(place);
+  const ps = buildPeriods(dep[place], cmp, { from: feedStart ? iso(feedStart) : null, to: iso(feedEnd) });
   S.places[place].periods = ps; delete S.places[place].deps;
   S.places[place].validTo = iso(feedEnd);
   S.places[place].updatedAt = new Date().toISOString().slice(0, 10);   // generation date, shown on the Status tab
-  console.log(place, ps.map(p => `${p.from}..${p.to}${p.skip ? ' skip ' + p.skip.join(',') : ''}: ${p.deps.weekday.length}`));
+  console.log(place, ps.map(p => { const t = Object.keys(p.deps)[0]; return `${t} ${p.from}..${p.to}${p.skip ? ' skip ' + p.skip.length : ''}: ${p.deps[t].length}`; }));
 }
-S.meta.note = 'Autobusy MPK Psie Pole: tablica 08:01-10:57, dni robocze (zalozenie). Pociagi KD i PolRegio: GTFS mkuran.pl, dni robocze. Reszta: brak danych.';
+S.meta.note = 'Pociagi KD i PolRegio: GTFS mkuran.pl. Wszystkie dni: robocze, soboty, niedziele. Reszta: brak danych.';
 let js = JSON.stringify(S, null, 2).replace(/\[\s*("[^"\[\]]*"),\s*("[^"\[\]]*"),\s*("[^"\[\]]*")(?:,\s*("[^"\[\]]*"))?\s*\]/g, (m, a, b, c, d) => '[' + [a, b, c, d].filter(Boolean).join(', ') + ']');
 fs.writeFileSync(file, '// Rozkład jazdy (format opisany w README). Pociągi generuje tools/gen-trains.js.\nwindow.SCHEDULE = ' + js + ';\n');

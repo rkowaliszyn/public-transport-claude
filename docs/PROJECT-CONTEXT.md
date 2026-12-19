@@ -34,6 +34,8 @@ Last updated: 2026-12-16 (evening). Read this first, then `docs/HANDOFF-original
 - Train departures carry a 4th element: GTFS agency id (`KD` = Koleje Dolnośląskie, `PR` = PolRegio/REGIO). The app shows a yellow KD / red REGIO badge; missing value = no badge.
 - Every place has `updatedAt` (generation date, `YYYY-MM-DD`), written by `gen-mpk.js` / `gen-trains.js`. The Status tab uses it with `validTo`. Consequence: the daily refresh now commits `app/data` every day, even if schedules did not change.
 - Status tab rules: yellow when `validTo` is <= 3 days away or data is > 3 days old; red when expired or data is > 7 days old. The app cannot know if a newer feed was published upstream.
+- Owner decision 2026-12-19: the app covers EVERY day (weekday, saturday, sunday), not only working days. `tools/periods.js` builds periods per day type (each period has one of `deps.weekday|saturday|sunday`, holiday/gap dates go to `skip`); `depsFor()` in app.js and `check.js` skip periods that lack the requested day type. Plan screen can show any day (`#/plan/<dir>/<mode>/YYYY-MM-DD`, day strip after "Jutro").
+- Pre-departure checklist (`CHECKLIST` in app.js, card under the hero): ticks are stored per day and direction in `pt.check` and reset each day.
 - Tab "Wspólne" (`#/common`): `settings.wake` = alarm-to-elevator minutes (default 10), `settings.snooze` = one snooze (default 5). Alarm time = leave time - wake - snooze (`alarmAt()` in app.js); shown in the hero card, list rows and the connection popup (popup also shows the no-snooze time).
 
 ## Self-monitoring and self-repair (2026-12-16, owner-approved: Claude should watch and fix this on its own)

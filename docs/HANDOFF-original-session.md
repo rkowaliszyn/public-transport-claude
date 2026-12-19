@@ -58,7 +58,7 @@ Pliku nie edytujemy ręcznie — generują go skrypty z `tools/`.
 - **Pociągi** (`gen-trains.js`): tylko Koleje Dolnośląskie (`KD`) i PolRegio (`PR`, czyli REGIO); **bez Intercity**.
   Kursy zatrzymujące się na `Wrocław Psie Pole` (stop_id 59246) i `Wrocław Szczepin` (264901); odjazd ze Szczepina →
   miejsce `pkp-szczepin`, z Psiego Pola → `pkp-psie-pole`. „przez” = `→ <kierunek>` (numeru peronu GTFS nie podaje).
-- Tylko dni robocze (decyzja użytkownika). Sobota/niedziela → komunikat „brak rozkładu”.
+- ~~Tylko dni robocze~~ — ZMIENIONE 2026-12-19 (decyzja użytkownika): aplikacja obsługuje wszystkie dni (robocze, soboty, niedziele); zob. `docs/PROJECT-CONTEXT.md`. Dzień bez rozkładu → komunikat „brak rozkładu”.
 
 ## Źródła danych
 - **MPK Wrocław (GTFS):** portal https://opendata.cui.wroclaw.pl, zbiór „Rozkład jazdy transportu publicznego”.

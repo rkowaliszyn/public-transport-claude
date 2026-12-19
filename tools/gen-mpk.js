@@ -3,6 +3,7 @@
 // Użycie: node tools/gen-mpk.js <folder-GTFS-starszy> <folder-GTFS-nowszy> ...
 // Nowszy plik nadpisuje starszy w dniach, w których oba obowiązują.
 const fs = require('fs'), vm = require('vm'), path = require('path');
+const { buildPeriods } = require('./periods');
 const DIRS = process.argv.slice(2);
 if (!DIRS.length) { console.error('Podaj foldery z rozpakowanymi plikami GTFS (od najstarszego)'); process.exit(1); }
 
@@ -35,7 +36,7 @@ const DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', '
 
 // dep[miejsce][data] = [[godz, linie, przez]]
 const dep = {}; Object.keys(PLACES).forEach(p => dep[p] = {});
-let maxEnd = '';
+let maxEnd = '', minStart = '';
 DIRS.forEach(dir => {
   const stops = csv(dir, 'stops.txt'), byId = Object.fromEntries(stops.map(s => [s.stop_id, s]));
   const routes = Object.fromEntries(csv(dir, 'routes.txt').map(r => [r.route_id, r]));
@@ -43,6 +44,7 @@ DIRS.forEach(dir => {
   const cal = csv(dir, 'calendar.txt'), exc = csv(dir, 'calendar_dates.txt');
   const start = cal.reduce((m, c) => (!m || c.start_date < m ? c.start_date : m), ''), end = cal.reduce((m, c) => (c.end_date > m ? c.end_date : m), '');
   if (iso(end) > maxEnd) maxEnd = iso(end);
+  if (!minStart || iso(start) < minStart) minStart = iso(start);
   // daty tego pliku, w których ma być nadpisanie starszych
   const dates = []; for (let d = new Date(iso(start) + 'T12:00:00'); d <= new Date(iso(end) + 'T12:00:00'); d.setDate(d.getDate() + 1)) dates.push(d.toISOString().slice(0, 10));
   const runs = (svc, date) => {
@@ -81,35 +83,21 @@ DIRS.forEach(dir => {
   Object.keys(PLACES).forEach(p => Object.assign(dep[p], fresh[p]));
 });
 
-const isWeekday = d => { const g = new Date(d + 'T12:00:00').getDay(); return g >= 1 && g <= 5; };
 const cmp = (x, y) => x[0].localeCompare(y[0]) || x[1].localeCompare(y[1]);
-function periodsFor(place) {
-  const groups = new Map(), all = Object.keys(dep[place]).sort().filter(isWeekday);
-  all.forEach(d => {
-    const rows = dep[place][d].sort(cmp), key = JSON.stringify(rows);
-    if (!groups.has(key)) groups.set(key, { rows, dates: [] });
-    groups.get(key).dates.push(d);
-  });
-  return [...groups.values()].map(g => {
-    const from = g.dates[0], to = g.dates[g.dates.length - 1];
-    const skip = all.filter(d => d >= from && d <= to && !g.dates.includes(d));
-    return { from, to, skip, deps: { weekday: g.rows } };
-  });
-}
 
 const file = path.join(__dirname, '..', 'app', 'data', 'schedule.js');
 const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
 const S = ctx.window.SCHEDULE;
 for (const place of Object.keys(PLACES)) {
-  const ps = periodsFor(place);
+  const ps = buildPeriods(dep[place], cmp, { from: minStart, to: maxEnd });
   const old = S.places[place]; const keep = { name: old.name, kind: old.kind };
   if (old.favorites) keep.favorites = old.favorites;
   const feeds = DIRS.map(d => (/(\d{4}-\d\d-\d\d)$/.exec(path.basename(d)) || [])[1]).filter(Boolean);   // feed start dates (update.js names dirs mpk-YYYY-MM-DD)
   if (feeds.length) keep.feeds = feeds;
-  S.places[place] = Object.assign(keep, { validTo: maxEnd, updatedAt: new Date().toISOString().slice(0, 10), periods: ps.map(p => (p.skip.length ? p : { from: p.from, to: p.to, deps: p.deps })) });
-  console.log(place, ps.map(p => `${p.from}..${p.to}${p.skip.length ? ' skip ' + p.skip.length : ''}: ${p.deps.weekday.length}`));
+  S.places[place] = Object.assign(keep, { validTo: maxEnd, updatedAt: new Date().toISOString().slice(0, 10), periods: ps });
+  console.log(place, ps.map(p => { const t = Object.keys(p.deps)[0]; return `${t} ${p.from}..${p.to}${p.skip ? ' skip ' + p.skip.length : ''}: ${p.deps[t].length}`; }));
 }
-S.meta.note = 'MPK: GTFS Otwartego Wroclawia. Pociagi KD i PolRegio: GTFS mkuran.pl. Tylko dni robocze.';
+S.meta.note = 'MPK: GTFS Otwartego Wroclawia. Pociagi KD i PolRegio: GTFS mkuran.pl. Wszystkie dni: robocze, soboty, niedziele.';
 let js = JSON.stringify(S, null, 2).replace(/\[\s*("[^"\[\]]*"),\s*("[^"\[\]]*"),\s*("[^"\[\]]*")(?:,\s*("[^"\[\]]*"))?\s*\]/g, (m, a, b, c, d) => '[' + [a, b, c, d].filter(Boolean).join(', ') + ']');
 if (process.env.DRY) { fs.writeFileSync(process.env.DRY, JSON.stringify(S)); process.exit(0); }
 fs.writeFileSync(file, '// Rozkład jazdy (format opisany w README). Pociągi: tools/gen-trains.js, MPK: tools/gen-mpk.js.\nwindow.SCHEDULE = ' + js + ';\n');
