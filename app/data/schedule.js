@@ -11,7 +11,7 @@ window.SCHEDULE = {
       "kind": "bus",
       "feeds": ["2026-12-23", "2026-12-26", "2026-12-28"],
       "validTo": "2027-01-10",
-      "updatedAt": "2026-12-23",
+      "updatedAt": "2026-12-24",
       "periods": [
         {
           "from": "2026-12-23",
@@ -2165,7 +2165,7 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-22",
+          "from": "2026-12-23",
           "to": "2027-01-22",
           "skip": ["2026-12-24", "2026-12-25", "2027-01-01", "2027-01-06"],
           "deps": {
@@ -2270,7 +2270,7 @@ window.SCHEDULE = {
         },
         {
           "from": "2026-12-26",
-          "to": "2027-01-16",
+          "to": "2027-01-23",
           "deps": {
             "saturday": [
               ["04:20", "D8", "→ Wrocław Główny", "KD"],
@@ -2353,8 +2353,8 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-22",
-      "updatedAt": "2026-12-23"
+      "validTo": "2027-01-23",
+      "updatedAt": "2026-12-24"
     },
     "mpk-jp2": {
       "name": "MPK Jana Pawła II (→ pl. Grunwaldzki)",
@@ -2365,7 +2365,7 @@ window.SCHEDULE = {
       ],
       "feeds": ["2026-12-23", "2026-12-26", "2026-12-28"],
       "validTo": "2027-01-10",
-      "updatedAt": "2026-12-23",
+      "updatedAt": "2026-12-24",
       "periods": [
         {
           "from": "2026-12-23",
@@ -3661,7 +3661,7 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-22",
+          "from": "2026-12-23",
           "to": "2027-01-22",
           "skip": ["2026-12-24", "2026-12-25", "2027-01-01", "2027-01-06"],
           "deps": {
@@ -3768,7 +3768,7 @@ window.SCHEDULE = {
         },
         {
           "from": "2026-12-26",
-          "to": "2027-01-16",
+          "to": "2027-01-23",
           "deps": {
             "saturday": [
               ["04:42", "D8", "→ Trzebnica", "KD"],
@@ -3853,8 +3853,8 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-22",
-      "updatedAt": "2026-12-23"
+      "validTo": "2027-01-23",
+      "updatedAt": "2026-12-24"
     }
   }
 };
