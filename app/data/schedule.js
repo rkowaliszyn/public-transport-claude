@@ -14,7 +14,7 @@ window.SCHEDULE = {
         "2027-01-04"
       ],
       "validTo": "2027-01-24",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "periods": [
         {
           "from": "2026-12-28",
@@ -1915,7 +1915,7 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-29",
+          "from": "2026-12-31",
           "to": "2027-01-29",
           "skip": [
             "2027-01-01",
@@ -2019,7 +2019,7 @@ window.SCHEDULE = {
         },
         {
           "from": "2027-01-02",
-          "to": "2027-01-23",
+          "to": "2027-01-30",
           "deps": {
             "saturday": [
               ["04:20", "D8", "→ Wrocław Główny", "KD"],
@@ -2061,7 +2061,7 @@ window.SCHEDULE = {
         },
         {
           "from": "2027-01-03",
-          "to": "2027-01-24",
+          "to": "2027-01-31",
           "deps": {
             "sunday": [
               ["04:20", "D8", "→ Wrocław Główny", "KD"],
@@ -2102,8 +2102,8 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-29",
-      "updatedAt": "2026-12-31"
+      "validTo": "2027-01-31",
+      "updatedAt": "2027-01-01"
     },
     "mpk-jp2": {
       "name": "MPK Jana Pawła II (→ pl. Grunwaldzki)",
@@ -2117,7 +2117,7 @@ window.SCHEDULE = {
         "2027-01-04"
       ],
       "validTo": "2027-01-24",
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-01",
       "periods": [
         {
           "from": "2026-12-28",
@@ -3033,7 +3033,7 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-29",
+          "from": "2026-12-31",
           "to": "2027-01-29",
           "skip": [
             "2027-01-01",
@@ -3139,7 +3139,7 @@ window.SCHEDULE = {
         },
         {
           "from": "2027-01-02",
-          "to": "2027-01-23",
+          "to": "2027-01-30",
           "deps": {
             "saturday": [
               ["04:42", "D8", "→ Trzebnica", "KD"],
@@ -3182,7 +3182,7 @@ window.SCHEDULE = {
         },
         {
           "from": "2027-01-03",
-          "to": "2027-01-24",
+          "to": "2027-01-31",
           "deps": {
             "sunday": [
               ["04:42", "D8", "→ Trzebnica", "KD"],
@@ -3224,8 +3224,8 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-29",
-      "updatedAt": "2026-12-31"
+      "validTo": "2027-01-31",
+      "updatedAt": "2027-01-01"
     }
   }
 };
