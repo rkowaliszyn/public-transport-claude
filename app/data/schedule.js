@@ -14,7 +14,7 @@ window.SCHEDULE = {
         "2027-01-04"
       ],
       "validTo": "2027-01-24",
-      "updatedAt": "2027-01-01",
+      "updatedAt": "2027-01-02",
       "periods": [
         {
           "from": "2026-12-28",
@@ -1915,10 +1915,55 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-31",
-          "to": "2027-01-29",
+          "from": "2027-01-01",
+          "to": "2027-01-06",
           "skip": [
-            "2027-01-01",
+            "2027-01-04",
+            "2027-01-05"
+          ],
+          "deps": {
+            "weekday": [
+              ["04:20", "D8", "→ Wrocław Główny", "KD"],
+              ["05:46", "D83", "→ Wrocław Główny", "KD"],
+              ["05:54", "D8", "→ Wrocław Główny", "KD"],
+              ["06:41", "REG", "→ Wrocław Główny", "PR"],
+              ["07:03", "D4", "→ Świdnica Miasto", "KD"],
+              ["07:14", "D82", "→ Wrocław Główny", "KD"],
+              ["07:46", "REG", "→ Wrocław Główny", "PR"],
+              ["08:34", "D83", "→ Wrocław Główny", "KD"],
+              ["08:45", "D80", "→ Wrocław Główny", "KD"],
+              ["09:15", "D82", "→ Wrocław Główny", "KD"],
+              ["09:20", "D4", "→ Bielawa Góry Sowie", "KD"],
+              ["10:39", "REG", "→ Wrocław Główny", "PR"],
+              ["11:08", "D8", "→ Wrocław Główny", "KD"],
+              ["11:45", "D80", "→ Wrocław Główny", "KD"],
+              ["12:11", "D82", "→ Wrocław Główny", "KD"],
+              ["12:57", "REG", "→ Wrocław Główny", "PR"],
+              ["13:44", "D80", "→ Wrocław Główny", "KD"],
+              ["13:53", "D8", "→ Wrocław Główny", "KD"],
+              ["14:13", "D82", "→ Wrocław Główny", "KD"],
+              ["14:51", "D80", "→ Wrocław Główny", "KD"],
+              ["15:58", "REG", "→ Wrocław Główny", "PR"],
+              ["16:12", "D91", "→ Jawor", "KD"],
+              ["16:37", "D82", "→ Wrocław Główny", "KD"],
+              ["17:49", "D83", "→ Wrocław Główny", "KD"],
+              ["18:07", "REG", "→ Wrocław Główny", "PR"],
+              ["18:17", "D82", "→ Wrocław Główny", "KD"],
+              ["18:26", "D4", "→ Bielawa Góry Sowie", "KD"],
+              ["18:49", "REG", "→ Wrocław Główny", "PR"],
+              ["20:11", "D80", "→ Wrocław Główny", "KD"],
+              ["20:29", "D82", "→ Wrocław Główny", "KD"],
+              ["20:39", "D4", "→ Jaworzyna Śląska", "KD"],
+              ["21:45", "D83", "→ Wrocław Główny", "KD"],
+              ["22:15", "REG", "→ Wrocław Główny", "PR"],
+              ["23:24", "D8", "→ Wrocław Główny", "KD"]
+            ]
+          }
+        },
+        {
+          "from": "2027-01-04",
+          "to": "2027-02-01",
+          "skip": [
             "2027-01-06"
           ],
           "deps": {
@@ -1967,52 +2012,6 @@ window.SCHEDULE = {
               ["21:51", "D8", "→ Wrocław Główny", "KD"],
               ["22:15", "REG", "→ Wrocław Główny", "PR"],
               ["23:16", "D83", "→ Wrocław Główny", "KD"],
-              ["23:24", "D8", "→ Wrocław Główny", "KD"]
-            ]
-          }
-        },
-        {
-          "from": "2027-01-01",
-          "to": "2027-01-06",
-          "skip": [
-            "2027-01-04",
-            "2027-01-05"
-          ],
-          "deps": {
-            "weekday": [
-              ["04:20", "D8", "→ Wrocław Główny", "KD"],
-              ["05:46", "D83", "→ Wrocław Główny", "KD"],
-              ["05:54", "D8", "→ Wrocław Główny", "KD"],
-              ["06:41", "REG", "→ Wrocław Główny", "PR"],
-              ["07:03", "D4", "→ Świdnica Miasto", "KD"],
-              ["07:14", "D82", "→ Wrocław Główny", "KD"],
-              ["07:46", "REG", "→ Wrocław Główny", "PR"],
-              ["08:34", "D83", "→ Wrocław Główny", "KD"],
-              ["08:45", "D80", "→ Wrocław Główny", "KD"],
-              ["09:15", "D82", "→ Wrocław Główny", "KD"],
-              ["09:20", "D4", "→ Bielawa Góry Sowie", "KD"],
-              ["10:39", "REG", "→ Wrocław Główny", "PR"],
-              ["11:08", "D8", "→ Wrocław Główny", "KD"],
-              ["11:45", "D80", "→ Wrocław Główny", "KD"],
-              ["12:11", "D82", "→ Wrocław Główny", "KD"],
-              ["12:57", "REG", "→ Wrocław Główny", "PR"],
-              ["13:44", "D80", "→ Wrocław Główny", "KD"],
-              ["13:53", "D8", "→ Wrocław Główny", "KD"],
-              ["14:13", "D82", "→ Wrocław Główny", "KD"],
-              ["14:51", "D80", "→ Wrocław Główny", "KD"],
-              ["15:58", "REG", "→ Wrocław Główny", "PR"],
-              ["16:12", "D91", "→ Jawor", "KD"],
-              ["16:37", "D82", "→ Wrocław Główny", "KD"],
-              ["17:49", "D83", "→ Wrocław Główny", "KD"],
-              ["18:07", "REG", "→ Wrocław Główny", "PR"],
-              ["18:17", "D82", "→ Wrocław Główny", "KD"],
-              ["18:26", "D4", "→ Bielawa Góry Sowie", "KD"],
-              ["18:49", "REG", "→ Wrocław Główny", "PR"],
-              ["20:11", "D80", "→ Wrocław Główny", "KD"],
-              ["20:29", "D82", "→ Wrocław Główny", "KD"],
-              ["20:39", "D4", "→ Jaworzyna Śląska", "KD"],
-              ["21:45", "D83", "→ Wrocław Główny", "KD"],
-              ["22:15", "REG", "→ Wrocław Główny", "PR"],
               ["23:24", "D8", "→ Wrocław Główny", "KD"]
             ]
           }
@@ -2102,8 +2101,8 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-31",
-      "updatedAt": "2027-01-01"
+      "validTo": "2027-02-01",
+      "updatedAt": "2027-01-02"
     },
     "mpk-jp2": {
       "name": "MPK Jana Pawła II (→ pl. Grunwaldzki)",
@@ -2117,7 +2116,7 @@ window.SCHEDULE = {
         "2027-01-04"
       ],
       "validTo": "2027-01-24",
-      "updatedAt": "2027-01-01",
+      "updatedAt": "2027-01-02",
       "periods": [
         {
           "from": "2026-12-28",
@@ -3033,10 +3032,56 @@ window.SCHEDULE = {
       "kind": "train",
       "periods": [
         {
-          "from": "2026-12-31",
-          "to": "2027-01-29",
+          "from": "2027-01-01",
+          "to": "2027-01-06",
           "skip": [
-            "2027-01-01",
+            "2027-01-04",
+            "2027-01-05"
+          ],
+          "deps": {
+            "weekday": [
+              ["04:42", "D8", "→ Trzebnica", "KD"],
+              ["05:31", "D82", "→ Ostrów Wielkopolski", "KD"],
+              ["05:49", "D8", "→ Trzebnica", "KD"],
+              ["05:58", "REG", "→ Lubliniec", "PR"],
+              ["06:43", "D80", "→ Namysłów", "KD"],
+              ["07:13", "D83", "→ Oleśnica", "KD"],
+              ["07:53", "D82", "→ Ostrów Wielkopolski", "KD"],
+              ["08:03", "D8", "→ Trzebnica", "KD"],
+              ["08:56", "D80", "→ Namysłów", "KD"],
+              ["09:52", "D8", "→ Trzebnica", "KD"],
+              ["09:58", "REG", "→ Lubliniec", "PR"],
+              ["10:23", "D82", "→ Ostrów Wielkopolski", "KD"],
+              ["10:53", "D80", "→ Namysłów", "KD"],
+              ["12:05", "D80", "→ Namysłów", "KD"],
+              ["12:33", "D82", "→ Ostrów Wielkopolski", "KD"],
+              ["12:40", "D8", "→ Trzebnica", "KD"],
+              ["12:58", "REG", "→ Lubliniec", "PR"],
+              ["13:26", "D83", "→ Krotoszyn", "KD"],
+              ["13:59", "REG", "→ Namysłów", "PR"],
+              ["14:30", "D82", "→ Ostrów Wielkopolski", "KD"],
+              ["14:50", "REG", "→ Lubliniec", "PR"],
+              ["14:58", "D8", "→ Trzebnica", "KD"],
+              ["15:37", "D83", "→ Krotoszyn", "KD"],
+              ["16:16", "D82", "→ Ostrów Wielkopolski", "KD"],
+              ["16:50", "REG", "→ Lubliniec", "PR"],
+              ["17:13", "D8", "→ Trzebnica", "KD"],
+              ["18:08", "D80", "→ Namysłów", "KD"],
+              ["18:47", "D82", "→ Ostrów Wielkopolski", "KD"],
+              ["19:25", "D8", "→ Trzebnica", "KD"],
+              ["19:43", "REG", "→ Kluczbork", "PR"],
+              ["20:46", "D83", "→ Oleśnica", "KD"],
+              ["21:48", "REG", "→ Kluczbork", "PR"],
+              ["22:09", "D8", "→ Trzebnica", "KD"],
+              ["23:11", "D83", "→ Krotoszyn", "KD"],
+              ["23:18", "D8", "→ Trzebnica", "KD"]
+            ]
+          }
+        },
+        {
+          "from": "2027-01-04",
+          "to": "2027-02-01",
+          "skip": [
             "2027-01-06"
           ],
           "deps": {
@@ -3085,53 +3130,6 @@ window.SCHEDULE = {
               ["21:48", "REG", "→ Kluczbork", "PR"],
               ["22:09", "D8", "→ Trzebnica", "KD"],
               ["22:18", "D83", "→ Oleśnica", "KD"],
-              ["23:11", "D83", "→ Krotoszyn", "KD"],
-              ["23:18", "D8", "→ Trzebnica", "KD"]
-            ]
-          }
-        },
-        {
-          "from": "2027-01-01",
-          "to": "2027-01-06",
-          "skip": [
-            "2027-01-04",
-            "2027-01-05"
-          ],
-          "deps": {
-            "weekday": [
-              ["04:42", "D8", "→ Trzebnica", "KD"],
-              ["05:31", "D82", "→ Ostrów Wielkopolski", "KD"],
-              ["05:49", "D8", "→ Trzebnica", "KD"],
-              ["05:58", "REG", "→ Lubliniec", "PR"],
-              ["06:43", "D80", "→ Namysłów", "KD"],
-              ["07:13", "D83", "→ Oleśnica", "KD"],
-              ["07:53", "D82", "→ Ostrów Wielkopolski", "KD"],
-              ["08:03", "D8", "→ Trzebnica", "KD"],
-              ["08:56", "D80", "→ Namysłów", "KD"],
-              ["09:52", "D8", "→ Trzebnica", "KD"],
-              ["09:58", "REG", "→ Lubliniec", "PR"],
-              ["10:23", "D82", "→ Ostrów Wielkopolski", "KD"],
-              ["10:53", "D80", "→ Namysłów", "KD"],
-              ["12:05", "D80", "→ Namysłów", "KD"],
-              ["12:33", "D82", "→ Ostrów Wielkopolski", "KD"],
-              ["12:40", "D8", "→ Trzebnica", "KD"],
-              ["12:58", "REG", "→ Lubliniec", "PR"],
-              ["13:26", "D83", "→ Krotoszyn", "KD"],
-              ["13:59", "REG", "→ Namysłów", "PR"],
-              ["14:30", "D82", "→ Ostrów Wielkopolski", "KD"],
-              ["14:50", "REG", "→ Lubliniec", "PR"],
-              ["14:58", "D8", "→ Trzebnica", "KD"],
-              ["15:37", "D83", "→ Krotoszyn", "KD"],
-              ["16:16", "D82", "→ Ostrów Wielkopolski", "KD"],
-              ["16:50", "REG", "→ Lubliniec", "PR"],
-              ["17:13", "D8", "→ Trzebnica", "KD"],
-              ["18:08", "D80", "→ Namysłów", "KD"],
-              ["18:47", "D82", "→ Ostrów Wielkopolski", "KD"],
-              ["19:25", "D8", "→ Trzebnica", "KD"],
-              ["19:43", "REG", "→ Kluczbork", "PR"],
-              ["20:46", "D83", "→ Oleśnica", "KD"],
-              ["21:48", "REG", "→ Kluczbork", "PR"],
-              ["22:09", "D8", "→ Trzebnica", "KD"],
               ["23:11", "D83", "→ Krotoszyn", "KD"],
               ["23:18", "D8", "→ Trzebnica", "KD"]
             ]
@@ -3224,8 +3222,8 @@ window.SCHEDULE = {
           }
         }
       ],
-      "validTo": "2027-01-31",
-      "updatedAt": "2027-01-01"
+      "validTo": "2027-02-01",
+      "updatedAt": "2027-01-02"
     }
   }
 };
